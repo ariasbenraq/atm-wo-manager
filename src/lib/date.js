@@ -19,6 +19,17 @@ export function formatearFecha(fecha) {
   return `${day}/${month}/${year}`
 }
 
+// Convierte la hora (texto libre del Excel: "9:05", "09:05:00", "3:00 PM") a minutos; null si no se reconoce
+export function horaAMinutos(hora) {
+  const match = String(hora || '').trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?\.?/i)
+  if (!match) return null
+  let horas = Number(match[1]) % 24
+  const sufijo = match[3]?.toLowerCase()
+  if (sufijo === 'p' && horas < 12) horas += 12
+  if (sufijo === 'a' && horas === 12) horas = 0
+  return horas * 60 + Number(match[2])
+}
+
 export function formatearFechaHora(fecha) {
   if (!fecha) return ''
 
