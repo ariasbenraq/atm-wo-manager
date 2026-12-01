@@ -225,7 +225,8 @@ export default function Layout() {
         </div>
       )}
 
-      <main className="mx-auto max-w-3xl space-y-4 p-4 pb-28 md:space-y-5 md:p-6 lg:max-w-5xl lg:pb-10">
+      {/* La tabla de Wo's aprovecha más ancho en escritorio */}
+      <main className={`mx-auto max-w-3xl space-y-4 p-4 pb-28 md:space-y-5 md:p-6 lg:pb-10 ${vistaActiva.key === 'wos' ? 'lg:max-w-[90rem]' : 'lg:max-w-5xl'}`}>
         {enDemo && (
           <div role="status" className="rounded-lg border border-warning-300 bg-warning-50 px-3 py-2 text-xs text-warning-800 dark:bg-warning-100/10 dark:text-warning-600">
             <strong>Modo demostración:</strong> los datos son ficticios y temporales. Nada se guarda en la base de datos
