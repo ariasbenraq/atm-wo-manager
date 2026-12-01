@@ -3,30 +3,7 @@ import BotonCopiar from './ui/BotonCopiar'
 import { User, ChevronRight } from 'lucide-react'
 import { formatearFecha } from '../lib/date'
 import { siteDeWo } from '../lib/wosCache'
-
-const CLASES_ESTADO = {
-  hoy: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
-  pasado: 'bg-default-200 text-default-600',
-  futuro: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-200',
-}
-
-// Color del ID según el banco (campo `cliente`, comparado sin tildes ni mayúsculas)
-const COLORES_BANCO = [
-  { patron: /credito|bcp/, clases: 'bg-blue-700 text-white' },
-  { patron: /interbank|ibk/, clases: 'bg-green-700 text-white' },
-  { patron: /bbva|continental/, clases: 'bg-sky-700 text-white' },
-  { patron: /nacion|bn\b/, clases: 'bg-red-600 text-white' },
-]
-
-function clasesBanco(cliente) {
-  const texto = String(cliente || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-  return COLORES_BANCO.find(c => c.patron.test(texto))?.clases || null
-}
-
-const CHIP_FECHA_HORA = 'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium'
+import { CHIP_FECHA_HORA, clasesEstado, clasesBanco } from '../lib/wosEstilos'
 
 function CampoCopiable({ etiqueta, valor, destacado = false, clasesValor = null }) {
   const tamano = destacado ? 'text-base font-semibold' : 'text-sm'
@@ -64,12 +41,12 @@ export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
           {wo.fecha && (
-            <span className={`${CHIP_FECHA_HORA} ${CLASES_ESTADO[estadoFecha] || 'bg-default-100 text-default-700'}`}>
+            <span className={`${CHIP_FECHA_HORA} ${clasesEstado(estadoFecha)}`}>
               {formatearFecha(wo.fecha)}
             </span>
           )}
           {wo.hora && (
-            <span className={`${CHIP_FECHA_HORA} ${CLASES_ESTADO[estadoFecha] || 'bg-default-100 text-default-700'}`}>
+            <span className={`${CHIP_FECHA_HORA} ${clasesEstado(estadoFecha)}`}>
               {wo.hora}
             </span>
           )}

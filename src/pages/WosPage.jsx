@@ -15,6 +15,7 @@ import {
 import ImportarWosExcel from '../components/ImportarWosExcel'
 import WosSkeleton from '../components/WosSkeleton'
 import WoCard from '../components/WoCard'
+import WosTabla from '../components/WosTabla'
 import EditarWoModal from '../components/EditarWoModal'
 import BotonCopiar from '../components/ui/BotonCopiar'
 import BuscarWoModal from '../components/BuscarWoModal'
@@ -100,6 +101,8 @@ export default function WosPage() {
   const [nombres, setNombres] = useState({})
 
   const movil = useMediaQuery('(max-width:639px)')
+  // Desde `lg` (con barra lateral) la lista se muestra como tabla; en pantallas menores, tarjetas
+  const escritorio = useMediaQuery('(min-width:1024px)', { noSsr: true })
   const [fabAbierto, setFabAbierto] = useState(false)
   const [importarAbierto, setImportarAbierto] = useState(false)
   const [nuevoAbierto, setNuevoAbierto] = useState(false)
@@ -234,6 +237,17 @@ export default function WosPage() {
     (paginaSegura - 1) * tamanoPagina,
     paginaSegura * tamanoPagina
   )
+
+  const filasPagina = wosPagina.map(wo => {
+    const grupo = grupoDeLegajo(wo.legajo)
+    return {
+      wo,
+      estadoFecha: fechaEstado(wo.fecha),
+      tecnico: nombreDeWo(wo, nombres),
+      fondo: grupo ? clasesDeColor(colores[grupo]) : undefined,
+      grupo: grupo ? GRUPOS.find(g => g.clave === grupo).etiqueta : '',
+    }
+  })
 
   // El parámetro ya quedó aplicado: se quita para que al recargar mande lo que elija el usuario
   useEffect(() => {
@@ -432,22 +446,15 @@ export default function WosPage() {
             : (esAdmin ? 'No hay workorders. Toca + para importar un Excel o crear una.' : 'No hay workorders disponibles para tu legajo.')}
         </EmptyState>
       ) : (
-        <div className="lg:grid lg:grid-cols-2 lg:gap-x-3">
-          {wosPagina.map(wo => {
-            const grupo = grupoDeLegajo(wo.legajo)
-            return (
-              <WoCard
-                key={wo.id}
-                wo={wo}
-                estadoFecha={fechaEstado(wo.fecha)}
-                tecnico={nombreDeWo(wo, nombres)}
-                fondo={grupo ? clasesDeColor(colores[grupo]) : undefined}
-                grupo={grupo ? GRUPOS.find(g => g.clave === grupo).etiqueta : ''}
-                onClick={() => setDetalle(wo)}
-              />
-            )
-          })}
-        </div>
+        escritorio ? (
+          <WosTabla filas={filasPagina} onAbrir={setDetalle} />
+        ) : (
+          <div>
+            {filasPagina.map(({ wo, ...fila }) => (
+              <WoCard key={wo.id} wo={wo} {...fila} onClick={() => setDetalle(wo)} />
+            ))}
+          </div>
+        )
       )}
 
       {totalPaginas > 1 && (
