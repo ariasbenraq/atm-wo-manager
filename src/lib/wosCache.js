@@ -79,6 +79,13 @@ export async function guardarCacheWos(filas) {
   })
 }
 
+// Inserta o actualiza una sola fila de Supabase en el caché local
+export async function guardarWoEnCache(row) {
+  const local = wosADexie(row)
+  const modificadas = await db.workorders.filter(w => w.idRemoto === row.id).modify(local)
+  if (!modificadas) await db.workorders.add(local)
+}
+
 // Descarga todas las WO visibles para el usuario y refresca el caché. Lanza si falla.
 export async function refrescarCacheWos() {
   const { data, error } = await supabase

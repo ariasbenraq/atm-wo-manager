@@ -2,9 +2,10 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
-import { refrescarCacheWos, leerCacheWos, wosADexie } from '../lib/wosCache'
+import { refrescarCacheWos, leerCacheWos, guardarWoEnCache, siteDeWo } from '../lib/wosCache'
+import { CAMPOS_DETALLE, CAMPOS_COPIABLES } from '../lib/wosCampos'
 import { db } from '../lib/db'
-import { formatearFecha } from '../lib/date'
+import { formatearFecha, horaAMinutos } from '../lib/date'
 import { formatMes } from '../lib/excel'
 import { useLegajo } from '../hooks/useLegajo'
 import { usePuedeGestionarWos } from '../hooks/usePermissions'
@@ -14,6 +15,8 @@ import {
 import ImportarWosExcel from '../components/ImportarWosExcel'
 import WosSkeleton from '../components/WosSkeleton'
 import WoCard from '../components/WoCard'
+import EditarWoModal from '../components/EditarWoModal'
+import BotonCopiar from '../components/ui/BotonCopiar'
 import BuscarWoModal from '../components/BuscarWoModal'
 import PageHeader from '../components/ui/PageHeader'
 import PaletaColores from '../components/PaletaColores'
@@ -26,37 +29,10 @@ import {
   Modal, ModalContent, ModalHeader, ModalBody, ModalFooter,
   Alert as HeroAlert,
 } from '@heroui/react'
-import { Plus, X, Check, FileSpreadsheet, FilePlus2, Search, Headset } from 'lucide-react'
-
-const CAMPOS_DETALLE = [
-  ['Año', 'anio'],
-  ['Mes', 'mes'],
-  ['Cliente', 'cliente'],
-  ['N° de Serie', 'serie'],
-  ['Modelo', 'modelo'],
-  ['Tipo PM', 'tipo_pm'],
-  ['Código del Equipo', 'codigo_equipo'],
-  ['Nombre del Equipo', 'nombre_equipo'],
-  ['Site', 'site'],
-  ['Dirección', 'direccion'],
-  ['Distrito', 'distrito'],
-  ['Provincia', 'provincia'],
-  ['Departamento', 'departamento'],
-  ['L/P', 'lp'],
-  ['Función ATM', 'funcion_atm'],
-  ['Horario con PV', 'horario_pv'],
-  ['Restricciones / Documentación', 'restricciones'],
-  ['Responsable Bóveda', 'responsable_boveda'],
-  ['WO', 'wo'],
-  ['Fecha', '__fecha'],
-  ['Hora', 'hora'],
-  ['Hora PV', 'hora_pv'],
-  ['Legajo', 'legajo'],
-  ['CE', 'ce'],
-  ['DNI', 'dni'],
-]
+import { Plus, X, Check, FileSpreadsheet, FilePlus2, Search, Headset, Pencil } from 'lucide-react'
 
 const MESES_RETENCION = 6
+const ERROR_WO_REPETIDA = 'Ya existe esta WO con la misma fecha. Puedes editarla desde su detalle.'
 const DIAS_POSPONER = 7
 const CLAVE_LIMPIEZA = 'wos_limpieza_pospuesta'
 
@@ -73,17 +49,6 @@ const MODELOS_MANUALES = [
   '6627-3050-8200',
   '6683-2000-8607',
 ]
-
-// Convierte la hora (texto libre del Excel: "9:05", "09:05:00", "3:00 PM") a minutos para ordenar
-function horaAMinutos(hora) {
-  const match = String(hora || '').trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?\.?/i)
-  if (!match) return null
-  let horas = Number(match[1]) % 24
-  const sufijo = match[3]?.toLowerCase()
-  if (sufijo === 'p' && horas < 12) horas += 12
-  if (sufijo === 'a' && horas === 12) horas = 0
-  return horas * 60 + Number(match[2])
-}
 
 function compararHora(a, b) {
   const ma = horaAMinutos(a)
@@ -148,6 +113,8 @@ export default function WosPage() {
   const [formModelo, setFormModelo] = useState('')
   const [formNombreEquipo, setFormNombreEquipo] = useState('')
   const [formFecha, setFormFecha] = useState('')
+  const [formHora, setFormHora] = useState('')
+  const [formDireccion, setFormDireccion] = useState('')
   const [errorForm, setErrorForm] = useState(null)
   const [guardando, setGuardando] = useState(false)
 
@@ -156,6 +123,7 @@ export default function WosPage() {
   ]
 
   const [detalle, setDetalle] = useState(null)
+  const [editando, setEditando] = useState(null)
   const [eliminando, setEliminando] = useState(null)
   const [eliminandoConfirmado, setEliminandoConfirmado] = useState(false)
 
@@ -284,6 +252,8 @@ export default function WosPage() {
     setFormModelo('')
     setFormNombreEquipo('')
     setFormFecha('')
+    setFormHora('')
+    setFormDireccion('')
     setErrorForm(null)
     setGuardando(false)
     setNuevoAbierto(true)
@@ -292,6 +262,8 @@ export default function WosPage() {
   async function guardarManual() {
     const wo = formWo.trim()
     const fecha = formFecha
+    const hora = formHora
+    const direccion = formDireccion.trim()
     if (!wo) {
       setErrorForm('La WO es obligatoria.')
       return
@@ -300,9 +272,23 @@ export default function WosPage() {
       setErrorForm('La fecha es obligatoria (distingue repeticiones de la misma WO).')
       return
     }
+    if (!hora) {
+      setErrorForm('La hora es obligatoria.')
+      return
+    }
+    if (!direccion) {
+      setErrorForm('La dirección es obligatoria.')
+      return
+    }
     if (!userId || !esAdmin) return
     if (!legajoUsuario) {
       setErrorForm('Tu perfil no tiene legajo. Pide al administrador que te lo asigne.')
+      return
+    }
+
+    // La base solo impide repetir (usuario, WO, fecha); aquí se revisan también las de otros usuarios
+    if (wos.some(w => String(w.wo || '').trim().toUpperCase() === wo.toUpperCase() && w.fecha === fecha)) {
+      setErrorForm(ERROR_WO_REPETIDA)
       return
     }
 
@@ -313,6 +299,8 @@ export default function WosPage() {
         user_id: userId,
         wo,
         fecha,
+        hora,
+        direccion,
         cliente: formCliente.trim(),
         codigo_equipo: formId.trim(),
         serie: formSerie.trim(),
@@ -324,33 +312,22 @@ export default function WosPage() {
 
       const { data, error } = await supabase
         .from('workorders')
-        .upsert(payload, { onConflict: 'user_id,wo,fecha' })
+        .insert(payload)
         .select('*')
         .single()
 
       if (error) throw error
 
-      setWos(prev => {
-        const resto = prev.filter(w => !(w.wo === data.wo && w.fecha === data.fecha))
-        return [data, ...resto].sort((a, b) =>
-          String(b.fecha || '').localeCompare(String(a.fecha || '')) ||
-          String(a.wo || '').localeCompare(String(b.wo || ''))
-        )
-      })
+      // El orden de la lista lo aplica wosFiltradas
+      setWos(prev => [data, ...prev])
 
-      const local = wosADexie(data)
-      const existe = await db.workorders.filter(w => w.idRemoto === data.id).count()
-      if (existe) {
-        await db.workorders.filter(w => w.idRemoto === data.id).modify(local)
-      } else {
-        await db.workorders.add(local)
-      }
+      await guardarWoEnCache(data)
 
       setNuevoAbierto(false)
       setMensaje({ color: 'success', texto: `WO ${data.wo} guardada.` })
     } catch (e) {
       if (e.code === '23505') {
-        setErrorForm('Ya existe esta WO con la misma fecha.')
+        setErrorForm(ERROR_WO_REPETIDA)
       } else {
         setErrorForm(e.message || 'No se pudo guardar.')
       }
@@ -590,12 +567,20 @@ export default function WosPage() {
           <ModalBody>
             <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
               {detalle && CAMPOS_DETALLE.map(([etiqueta, campo]) => {
-                const valor = campo === '__fecha' ? formatearFecha(detalle?.fecha) : campo === 'mes' ? formatMes(detalle?.mes) : detalle?.[campo]
+                const valor = campo === 'fecha' ? formatearFecha(detalle.fecha)
+                  : campo === 'mes' ? (detalle.mes && formatMes(detalle.mes))
+                    : campo === 'site' ? siteDeWo(detalle)
+                      : detalle[campo]
                 if (!valor) return null
                 return (
                   <div key={campo}>
                     <dt className="text-xs text-default-500">{etiqueta}</dt>
-                    <dd className="text-sm text-foreground">{valor}</dd>
+                    <dd className="flex items-start gap-1 text-sm text-foreground">
+                      <span className="min-w-0 break-words">{valor}</span>
+                      {CAMPOS_COPIABLES.has(campo) && (
+                        <BotonCopiar etiqueta={etiqueta} valor={valor} className="-my-1.5 p-2" tamano={16} />
+                      )}
+                    </dd>
                   </div>
                 )
               })}
@@ -604,14 +589,34 @@ export default function WosPage() {
           <ModalFooter>
             <Button variant="flat" onPress={() => setDetalle(null)}>Cerrar</Button>
             {esAdmin && (
-              <Button color="danger" onPress={() => { setEliminando(detalle); setDetalle(null) }}>Eliminar</Button>
+              <>
+                <Button color="danger" variant="flat" onPress={() => { setEliminando(detalle); setDetalle(null) }}>Eliminar</Button>
+                <Button color="primary" startContent={<Pencil size={16} />} onPress={() => { setEditando(detalle); setDetalle(null) }}>Editar</Button>
+              </>
             )}
           </ModalFooter>
         </ModalContent>
       </Modal>
 
+      {editando && esAdmin && (
+        <EditarWoModal
+          key={editando.id}
+          wo={editando}
+          onClose={() => { setDetalle(editando); setEditando(null) }}
+          onGuardada={async data => {
+            setWos(prev => prev.map(w => (w.id === data.id ? data : w)))
+            setSeleccion(prev => (prev?.id === data.id ? { ...prev, wo: data.wo } : prev))
+            setEditando(null)
+            setDetalle(data)
+            try {
+              await guardarWoEnCache(data)
+            } catch { /* el caché se rehace en la próxima carga */ }
+          }}
+        />
+      )}
+
       {/* Modal: nueva WO manual (mínimo) */}
-      <Modal isOpen={nuevoAbierto} onOpenChange={setNuevoAbierto} placement="center" size="md">
+      <Modal isOpen={nuevoAbierto} onOpenChange={setNuevoAbierto} placement="center" size="md" scrollBehavior="inside">
         <ModalContent>
           <ModalHeader>Nueva WO (manual)</ModalHeader>
           <ModalBody className="gap-3">
@@ -620,6 +625,28 @@ export default function WosPage() {
               placeholder="Ej. WO12345"
               value={formWo}
               onValueChange={setFormWo}
+              isRequired
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Fecha"
+                type="date"
+                value={formFecha}
+                onValueChange={setFormFecha}
+                isRequired
+              />
+              <Input
+                label="Hora"
+                type="time"
+                value={formHora}
+                onValueChange={setFormHora}
+                isRequired
+              />
+            </div>
+            <Input
+              label="Dirección"
+              value={formDireccion}
+              onValueChange={setFormDireccion}
               isRequired
             />
             <Select
@@ -654,15 +681,8 @@ export default function WosPage() {
               value={formNombreEquipo}
               onValueChange={setFormNombreEquipo}
             />
-            <Input
-              label="Fecha"
-              type="date"
-              value={formFecha}
-              onValueChange={setFormFecha}
-              isRequired
-            />
             <p className="text-xs text-default-400">
-              Legajo asociado: <strong>{legajoUsuario || 'sin asignar'}</strong>. El resto de los datos se completa en una edición futura.
+              Legajo asociado: <strong>{legajoUsuario || 'sin asignar'}</strong>. El resto de los datos se puede completar al editar la WO.
             </p>
             {errorForm && (
               <HeroAlert color="danger" title="No se pudo guardar" description={errorForm} />

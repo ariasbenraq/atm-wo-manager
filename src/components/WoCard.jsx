@@ -1,35 +1,13 @@
-import { useState, useRef, useEffect } from 'react'
 import SectionCard from './ui/SectionCard'
-import { Copy, Check, User, ChevronRight } from 'lucide-react'
+import BotonCopiar from './ui/BotonCopiar'
+import { User, ChevronRight } from 'lucide-react'
 import { formatearFecha } from '../lib/date'
+import { siteDeWo } from '../lib/wosCache'
 
 const CLASES_ESTADO = {
   hoy: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
   pasado: 'bg-default-200 text-default-600',
   futuro: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-200',
-}
-
-async function copiarTexto(texto) {
-  try {
-    await navigator.clipboard.writeText(texto)
-    return true
-  } catch {
-    // Fallback para contextos sin Clipboard API (http, webviews antiguos)
-    try {
-      const area = document.createElement('textarea')
-      area.value = texto
-      area.setAttribute('readonly', '')
-      area.style.position = 'fixed'
-      area.style.opacity = '0'
-      document.body.appendChild(area)
-      area.select()
-      const ok = document.execCommand('copy')
-      document.body.removeChild(area)
-      return ok
-    } catch {
-      return false
-    }
-  }
 }
 
 // Color del ID según el banco (campo `cliente`, comparado sin tildes ni mayúsculas)
@@ -51,37 +29,13 @@ function clasesBanco(cliente) {
 const CHIP_FECHA_HORA = 'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium'
 
 function CampoCopiable({ etiqueta, valor, destacado = false, clasesValor = null }) {
-  const [copiado, setCopiado] = useState(false)
-  const timer = useRef(null)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  async function copiar(e) {
-    e.stopPropagation()
-    if (!valor) return
-    if (await copiarTexto(String(valor))) {
-      setCopiado(true)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopiado(false), 1500)
-    }
-  }
-
   const tamano = destacado ? 'text-base font-semibold' : 'text-sm'
 
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-0.5">
         <p className="text-xs uppercase tracking-wide text-default-500">{etiqueta}</p>
-        {valor && (
-          <button
-            type="button"
-            onClick={copiar}
-            aria-label={copiado ? `${etiqueta} copiado` : `Copiar ${etiqueta}`}
-            className="cursor-pointer rounded-full p-1 text-default-400 hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10"
-          >
-            {copiado ? <Check size={13} className="text-green-600" /> : <Copy size={13} />}
-          </button>
-        )}
+        <BotonCopiar etiqueta={etiqueta} valor={valor} />
       </div>
       {clasesValor && valor ? (
         <span className={`inline-block max-w-full truncate rounded-md px-2 py-0.5 ${tamano} ${clasesValor}`}>
@@ -95,7 +49,7 @@ function CampoCopiable({ etiqueta, valor, destacado = false, clasesValor = null 
 }
 
 export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '', onClick }) {
-  const site = wo.site || wo.nombre_equipo
+  const site = siteDeWo(wo)
 
   return (
     <SectionCard
