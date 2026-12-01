@@ -21,6 +21,7 @@ import BuscarWoModal from '../components/BuscarWoModal'
 import PageHeader from '../components/ui/PageHeader'
 import PaletaColores from '../components/PaletaColores'
 import { useColoresLegajo } from '../hooks/useColoresLegajo'
+import { useVistaWos } from '../hooks/useVistaWos'
 import { clasesDeColor, grupoDeLegajo, GRUPOS } from '../lib/coloresTarjeta'
 import EmptyState from '../components/ui/EmptyState'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -92,14 +93,10 @@ export default function WosPage() {
   const [cargando, setCargando] = useState(true)
   const [mensaje, setMensaje] = useState(null)
 
-  const [seleccion, setSeleccion] = useState(null)
   const [buscarAbierto, setBuscarAbierto] = useState(false)
-  const [pagina, setPagina] = useState(1)
-  const [tamanoPagina, setTamanoPagina] = useState(10)
-  const [soloMios, setSoloMios] = useState(false)
-  const [searchParams] = useSearchParams()
-  const [filtroHoy, setFiltroHoy] = useState(() => searchParams.get('filtro') === 'hoy')
-  const [filtrosBusqueda, setFiltrosBusqueda] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [vista, cambiarVista] = useVistaWos(userId, searchParams.get('filtro') === 'hoy')
+  const { seleccion, pagina, tamanoPagina, soloMios, filtroHoy, filtrosBusqueda } = vista
   const [nombres, setNombres] = useState({})
 
   const movil = useMediaQuery('(max-width:639px)')
@@ -238,11 +235,10 @@ export default function WosPage() {
     paginaSegura * tamanoPagina
   )
 
-  useEffect(() => { setPagina(1) }, [seleccion, tamanoPagina, filtroHoy, soloMios, filtrosBusqueda])
-
-  function alternarFiltroHoy() {
-    setFiltroHoy(v => !v)
-  }
+  // El parámetro ya quedó aplicado: se quita para que al recargar mande lo que elija el usuario
+  useEffect(() => {
+    if (searchParams.has('filtro')) setSearchParams({}, { replace: true })
+  }, [searchParams, setSearchParams])
 
   function abrirNuevo() {
     setFormWo('')
@@ -403,22 +399,22 @@ export default function WosPage() {
       <div className="sticky top-14 z-20 -mx-4 bg-background px-4 pb-2 pt-1 md:-mx-6 md:px-6">
         <div className="flex items-center gap-1.5 pb-1">
           {seleccion && (
-            <Chip color="primary" className="shrink-0" onClose={() => setSeleccion(null)}>
+            <Chip color="primary" className="shrink-0" onClose={() => cambiarVista({ seleccion: null })}>
               {seleccion.wo}
             </Chip>
           )}
           {hayFiltros(filtrosBusqueda) && (
-            <Chip color="primary" className="min-w-0" onClose={() => setFiltrosBusqueda(null)}>
+            <Chip color="primary" className="min-w-0" onClose={() => cambiarVista({ filtrosBusqueda: null })}>
               {resumenFiltros(filtrosBusqueda, nombres, wos)}
             </Chip>
           )}
           <span className="ml-auto shrink-0 text-xs text-default-500">{wosFiltradas.length} resultados</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Switch size="sm" isSelected={soloMios} onValueChange={setSoloMios}>
+          <Switch size="sm" isSelected={soloMios} onValueChange={v => cambiarVista({ soloMios: v })}>
             Asignados a mí
           </Switch>
-          <Switch size="sm" isSelected={filtroHoy} onValueChange={alternarFiltroHoy}>
+          <Switch size="sm" isSelected={filtroHoy} onValueChange={v => cambiarVista({ filtroHoy: v })}>
             Work orders de hoy
           </Switch>
           <div className="ml-auto">
@@ -459,7 +455,7 @@ export default function WosPage() {
           <Pagination
             total={totalPaginas}
             page={paginaSegura}
-            onChange={setPagina}
+            onChange={n => cambiarVista({ pagina: n })}
             size="sm"
             showControls
           />
@@ -472,7 +468,7 @@ export default function WosPage() {
           className="w-24"
           aria-label="Resultados por página"
           selectedKeys={[String(tamanoPagina)]}
-          onSelectionChange={keys => setTamanoPagina(Number(Array.from(keys)[0]))}
+          onSelectionChange={keys => cambiarVista({ tamanoPagina: Number(Array.from(keys)[0]) || 10 })}
         >
           <SelectItem key="10">10</SelectItem>
           <SelectItem key="20">20</SelectItem>
@@ -527,18 +523,18 @@ export default function WosPage() {
         onClose={() => setBuscarAbierto(false)}
         nombres={nombres}
         filtrosIniciales={filtrosBusqueda}
-        onSeleccionar={item => {
-          setSeleccion(item)
-          setFiltrosBusqueda(null)
-          setFiltroHoy(false)
-          setSoloMios(false)
-        }}
-        onAplicar={filtros => {
-          setSeleccion(null)
-          setFiltroHoy(false)
-          setSoloMios(false)
-          setFiltrosBusqueda(filtros)
-        }}
+        onSeleccionar={item => cambiarVista({
+          seleccion: { id: item.id, wo: item.wo },
+          filtrosBusqueda: null,
+          filtroHoy: false,
+          soloMios: false,
+        })}
+        onAplicar={filtros => cambiarVista({
+          seleccion: null,
+          filtroHoy: false,
+          soloMios: false,
+          filtrosBusqueda: filtros,
+        })}
       />
 
       <ImportarWosExcel
@@ -605,7 +601,9 @@ export default function WosPage() {
           onClose={() => { setDetalle(editando); setEditando(null) }}
           onGuardada={async data => {
             setWos(prev => prev.map(w => (w.id === data.id ? data : w)))
-            setSeleccion(prev => (prev?.id === data.id ? { ...prev, wo: data.wo } : prev))
+            if (seleccion?.id === data.id) {
+              cambiarVista({ seleccion: { id: data.id, wo: data.wo }, pagina })
+            }
             setEditando(null)
             setDetalle(data)
             try {
