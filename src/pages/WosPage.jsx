@@ -23,6 +23,8 @@ import PageHeader from '../components/ui/PageHeader'
 import PaletaColores from '../components/PaletaColores'
 import { useColoresLegajo } from '../hooks/useColoresLegajo'
 import { useVistaWos } from '../hooks/useVistaWos'
+import { useNotasWo } from '../hooks/useNotasWo'
+import NotaWo from '../components/NotaWo'
 import { clasesDeColor, grupoDeLegajo, GRUPOS } from '../lib/coloresTarjeta'
 import EmptyState from '../components/ui/EmptyState'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -89,6 +91,7 @@ export default function WosPage() {
   // Admin o cuenta demo (en memoria): pueden importar, crear y eliminar WOs
   const esAdmin = usePuedeGestionarWos()
   const { colores, cambiar: cambiarColor, restablecer: restablecerColores } = useColoresLegajo()
+  const { notas, guardarNota } = useNotasWo()
 
   const [wos, setWos] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -242,6 +245,7 @@ export default function WosPage() {
     const grupo = grupoDeLegajo(wo.legajo)
     return {
       wo,
+      tieneNota: Boolean(notas[wo.wo]?.texto),
       estadoFecha: fechaEstado(wo.fecha),
       tecnico: nombreDeWo(wo, nombres),
       fondo: grupo ? clasesDeColor(colores[grupo]) : undefined,
@@ -588,6 +592,9 @@ export default function WosPage() {
                 )
               })}
             </dl>
+            {detalle && (
+              <NotaWo key={detalle.wo} wo={detalle.wo} nota={notas[detalle.wo]} onGuardar={guardarNota} />
+            )}
           </ModalBody>
           <ModalFooter>
             <Button variant="flat" onPress={() => setDetalle(null)}>Cerrar</Button>

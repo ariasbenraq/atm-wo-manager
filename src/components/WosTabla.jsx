@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, StickyNote } from 'lucide-react'
 import SectionCard from './ui/SectionCard'
 import BotonCopiar from './ui/BotonCopiar'
 import { formatearFecha } from '../lib/date'
@@ -35,7 +35,7 @@ function Copiable({ etiqueta, valor, className = '', clasesValor = '' }) {
   )
 }
 
-// Vista de escritorio de la lista de WOs. `filas`: [{ wo, estadoFecha, tecnico, fondo, grupo }]
+// Vista de escritorio de la lista de WOs. `filas`: [{ wo, estadoFecha, tecnico, fondo, grupo, tieneNota }]
 export default function WosTabla({ filas, onAbrir }) {
   return (
     <SectionCard padding="none" className="overflow-x-auto">
@@ -51,7 +51,7 @@ export default function WosTabla({ filas, onAbrir }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-default-200">
-          {filas.map(({ wo, estadoFecha, tecnico, fondo = '', grupo }) => {
+          {filas.map(({ wo, estadoFecha, tecnico, fondo = '', grupo, tieneNota }) => {
             const banco = clasesBanco(wo.cliente)
             const id = (
               <Copiable
@@ -75,6 +75,11 @@ export default function WosTabla({ filas, onAbrir }) {
                 </td>
                 <td className="px-3 py-2.5">
                   <Copiable etiqueta="WO" valor={wo.wo} clasesValor="font-semibold" />
+                  {tieneNota && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-700">
+                      <StickyNote size={14} aria-hidden="true" /> Con nota
+                    </span>
+                  )}
                   {/* En pantallas sin columna «ID», va debajo de la WO */}
                   <div className="mt-1 xl:hidden">{id}</div>
                 </td>
