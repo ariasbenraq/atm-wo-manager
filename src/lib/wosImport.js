@@ -12,6 +12,7 @@ export const MAPEO_COLUMNAS = {
   'serie': 'serie',
   'modelo': 'modelo',
   'tipo pm': 'tipo_pm',
+  'tipo de pm': 'tipo_pm',
   'codigo del equipo': 'codigo_equipo',
   'id atm/kiosko': 'codigo_equipo',
   'id atm kiosko': 'codigo_equipo',
@@ -29,6 +30,8 @@ export const MAPEO_COLUMNAS = {
   'responsable boveda etv/oficina': 'responsable_boveda',
   'responsable boveda etv oficina': 'responsable_boveda',
   'wo': 'wo',
+  'wo s': 'wo', // «WO'S» (el apóstrofe se normaliza a espacio)
+  'wos': 'wo',
   'fecha': 'fecha',
   'hora': 'hora',
   'hora pv': 'hora_pv',
@@ -41,6 +44,11 @@ const SITES_DESCARTADOS = new Set(['agencia', 'neutro'])
 
 export function texto(valor) {
   return String(valor ?? '').trim()
+}
+
+// «DNI 60942579» (con o sin espacio duro) -> «60942579»
+export function limpiarDni(valor) {
+  return texto(valor).replace(/^dni[\s:.-]*/i, '').trim()
 }
 
 export function mapearFila(fila) {

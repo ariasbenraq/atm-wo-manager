@@ -5,7 +5,8 @@ import { db } from '../lib/db'
 import { excelFechaAString, excelHoraAString, mesAISO } from '../lib/excel'
 import { useLegajo } from '../hooks/useLegajo'
 import { useIsAdmin } from '../hooks/usePermissions'
-import { mapearFila, resolverSite, fusionarVacios, texto } from '../lib/wosImport'
+import { mapearFila, resolverSite, fusionarVacios, limpiarDni, texto } from '../lib/wosImport'
+import { cargarTablaLegajos, resolverLegajo } from '../lib/legajos'
 import WosSkeleton from './WosSkeleton'
 import {
   Modal, ModalContent, ModalHeader, ModalBody, ModalFooter,
@@ -96,6 +97,17 @@ export default function ImportarWosExcel({ isOpen, onClose, userId, onImportado 
       const legajosVistos = new Map()
       const objetivo = normalizarLegajo(legajoUsuario)
 
+      // El Excel de rutas trae el CE pero no el legajo: se resuelve con la tabla `legajo`.
+      let tablaLegajos = new Map()
+      let avisoTabla = ''
+      try {
+        tablaLegajos = await cargarTablaLegajos()
+      } catch {
+        avisoTabla = ' No se pudo leer la tabla «legajo» (¿falta aplicar la migración 20261201?).'
+      }
+      let legajosPorCe = 0
+      const cesSinLegajo = new Map()
+
       for (const nombreHoja of hojasSeleccionadas) {
         const hoja = archivo.workbook.Sheets[nombreHoja]
         if (!hoja) continue
@@ -109,7 +121,18 @@ export default function ImportarWosExcel({ isOpen, onClose, userId, onImportado 
             continue
           }
 
-          const legajoCrudo = texto(cruda.legajo)
+          let legajoCrudo = texto(cruda.legajo)
+          if (!normalizarLegajo(legajoCrudo)) {
+            const ce = texto(cruda.ce)
+            const deTabla = resolverLegajo(ce, tablaLegajos)
+            if (deTabla) {
+              legajoCrudo = deTabla
+              legajosPorCe++
+            } else {
+              const etiqueta = ce || '(sin CE)'
+              cesSinLegajo.set(etiqueta, (cesSinLegajo.get(etiqueta) || 0) + 1)
+            }
+          }
           const legajo = normalizarLegajo(legajoCrudo)
           const claveLegajo = legajoCrudo || '(sin columna legajo)'
           legajosVistos.set(claveLegajo, (legajosVistos.get(claveLegajo) || 0) + 1)
@@ -147,7 +170,7 @@ export default function ImportarWosExcel({ isOpen, onClose, userId, onImportado 
             hora_pv: excelHoraAString(cruda.hora_pv) || texto(cruda.hora_pv),
             legajo,
             ce: texto(cruda.ce),
-            dni: texto(cruda.dni),
+            dni: limpiarDni(cruda.dni),
             updated_at: new Date().toISOString(),
           }
 
@@ -258,7 +281,13 @@ export default function ImportarWosExcel({ isOpen, onClose, userId, onImportado 
       setMensaje(
         `${nuevas} nuevas, ${actualizadas} actualizadas. ` +
         `Omitidas: ${todosLegajos ? '' : `${otrasLegajos} de otros legajos, `}${sinWo} sin WO, ` +
-        `${duplicadasArchivo} duplicadas en archivo (fusionadas). Leídas: ${leidas}.`
+        `${duplicadasArchivo} duplicadas en archivo (fusionadas). Leídas: ${leidas}. ` +
+        `Legajo asignado por CE: ${legajosPorCe}.` +
+        (cesSinLegajo.size
+          ? ` Sin legajo (agrégalos a la tabla «legajo»): ` +
+            Array.from(cesSinLegajo, ([n, c]) => `${n} (${c})`).join(', ') + '.'
+          : '') +
+        avisoTabla
       )
       setArchivo(null)
       setHojas([])
