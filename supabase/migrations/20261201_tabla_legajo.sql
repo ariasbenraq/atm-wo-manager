@@ -42,6 +42,26 @@ create policy "Legajo: solo admin escribe"
   on public.legajo for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
+-- 0) Pares verificados a mano (tienen prioridad sobre los automáticos).
+--    Resuelven datos inconsistentes de workorders: Shessyra Napa (PE011L23 es typo),
+--    Cristian Torres Lora (PE101L21 es de Bryam Terrazas) y Angel Noriega (PE101L60
+--    figura también en filas de Aaron Estrada, que es PE101L47).
+insert into public.legajo (nombre, nombre_clave, legajo, fuente) values
+  ('Alvaro Pineda',                    'alvaro pineda',                    'PE101L86', 'manual'),
+  ('Angel Noriega',                    'angel noriega',                    'PE101L60', 'manual'),
+  ('Brandon Portocarrero',             'brandon portocarrero',             'PE101L83', 'manual'),
+  ('Branly Anderson Aparicio Davila',  'branly anderson aparicio davila',  'PE101L26', 'manual'),
+  ('Bryam Terrazas Paredes',           'bryam terrazas paredes',           'PE101L21', 'manual'),
+  ('Cristian Torres Lora',             'cristian torres lora',             'PE101L30', 'manual'),
+  ('Felix Cesar Zavaleta Loaiza',      'felix cesar zavaleta loaiza',      'PE101L02', 'manual'),
+  ('Jover Huaman',                     'jover huaman',                     'PE101L54', 'manual'),
+  ('Renzo Arias',                      'renzo arias',                      'PE101L84', 'manual'),
+  ('Santiago Felipe Ruiz Agreda',      'santiago felipe ruiz agreda',      'PE101L79', 'manual'),
+  ('Shessyra Napa',                    'shessyra napa',                    'PE101L23', 'manual'),
+  ('Aaron Jacob Giant Estrada Giraldo','aaron jacob giant estrada giraldo','PE101L47', 'manual'),
+  ('Carlos Bazan',                     'carlos bazan',                     'PE101L33', 'manual')
+on conflict (nombre_clave) do nothing;
+
 -- 1) Perfiles con legajo (nombre + apellido y nombre completo)
 insert into public.legajo (nombre, nombre_clave, legajo, fuente)
 select distinct on (clave) nombre, clave, leg, 'perfil'
