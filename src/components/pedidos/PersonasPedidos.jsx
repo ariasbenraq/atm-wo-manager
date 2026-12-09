@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import AppModal from '../ui/AppModal'
 import { supabase } from '../../lib/supabase'
 import { db } from '../../lib/db'
 import {
@@ -249,10 +250,12 @@ export default function PersonasPedidos() {
         )}
       </CardBody>
 
-      <Modal isOpen={modalAbierto} onOpenChange={cerrarModal} placement="center" size="sm">
-        <ModalContent>
-          <ModalHeader>{editando ? 'Editar persona' : 'Nueva persona'}</ModalHeader>
-          <ModalBody className="gap-3">
+      <AppModal
+        isOpen={modalAbierto}
+        onClose={cerrarModal}
+        titulo={<>{editando ? 'Editar persona' : 'Nueva persona'}</>}
+        accion={{ label: '}> Guardar', onPress: guardar, isLoading: guardando }} size="sm"
+      >
             <Input
               label="Nombre"
               placeholder="Nombre completo"
@@ -269,17 +272,7 @@ export default function PersonasPedidos() {
             >
               {TIPOS.map(t => <SelectItem key={t.valor}>{t.etiqueta}</SelectItem>)}
             </Select>
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={cerrarModal} startContent={<X size={16} />}>
-              Cancelar
-            </Button>
-            <Button color="primary" onPress={guardar} isLoading={guardando} startContent={<Check size={16} />}>
-              Guardar
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+          </AppModal>
 
       <Modal isOpen={Boolean(eliminando)} onOpenChange={() => setEliminando(null)} placement="center" size="sm">
         <ModalContent>

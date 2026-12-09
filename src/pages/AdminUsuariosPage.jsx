@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
@@ -508,11 +509,12 @@ export default function AdminUsuariosPage() {
       </div>
 
       {/* Editar datos */}
-      <Modal isOpen={Boolean(perfilEditando)} onOpenChange={abierto => !abierto && setPerfilEditando(null)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-foreground">Editar usuario</ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={Boolean(perfilEditando)}
+        onClose={() => setPerfilEditando(null)}
+        titulo="Editar usuario"
+        accion={{ label: 'Guardar', onPress: guardarPerfil, isLoading: guardando }}
+      >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input
                   label="Nombre"
@@ -560,18 +562,7 @@ export default function AdminUsuariosPage() {
                 El legajo determina qué filas importa este usuario del Excel y se usa en el formulario de consumo.
               </p>
               {errorPerfil && <p className="text-sm text-danger">{errorPerfil}</p>}
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={() => setPerfilEditando(null)}>
-                Cancelar
-              </Button>
-              <Button color="primary" radius="lg" onPress={guardarPerfil} isLoading={guardando}>
-                Guardar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       {/* Aprobar / suspender / reactivar */}
       <Modal isOpen={Boolean(estadoPendiente)} onOpenChange={abierto => !abierto && setEstadoPendiente(null)}>

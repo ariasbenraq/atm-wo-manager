@@ -19,7 +19,7 @@ import {
   Input, Button, Chip, Tabs, Tab,
   Autocomplete, AutocompleteItem,
   Modal, ModalContent, ModalHeader, ModalBody, ModalFooter,
-  Alert as HeroAlert,
+  Alert as HeroAlert, Switch,
 } from '@heroui/react'
 import {
   ShoppingCart, Plus, Minus, Trash2, X, Check, Package, ClipboardCheck, ChevronRight, ArrowLeft, ArrowRight, PackagePlus, Pencil,
@@ -53,6 +53,7 @@ export default function PedidosPage() {
 
   const [repuestos, setRepuestos] = useState([])
   const [wosCatalogo, setWosCatalogo] = useState([])
+  const [verTodasWos, setVerTodasWos] = useState(false)
   const [personas, setPersonas] = useState([])
 
   const movil = useMediaQuery('(max-width:639px)')
@@ -225,8 +226,8 @@ export default function PedidosPage() {
     }
   }
 
-  // Un usuario solo puede crear pedidos con WOs de su legajo; el admin, con cualquiera
-  const wosDisponibles = esAdmin
+  // Por defecto todos ven solo las WOs de su legajo; el admin puede activar «Ver todas»
+  const wosDisponibles = esAdmin && verTodasWos
     ? wosCatalogo
     : wosCatalogo.filter(w => legajoUsuario && normalizarLegajo(w.legajo) === legajoUsuario)
 
@@ -701,6 +702,30 @@ export default function PedidosPage() {
       >
         <ModalContent>
           <ModalHeader className="flex flex-col gap-2">
+            {movil && (
+              <div className="flex items-center justify-between gap-2">
+            {paso === 1 ? (
+                  <Button className="min-h-11" variant="flat" onPress={() => setNuevoAbierto(false)} startContent={<X size={16} />}>Cancelar</Button>
+                ) : (
+                  <Button className="min-h-11" variant="flat" onPress={() => setPaso(p => p - 1)} startContent={<ArrowLeft size={16} />}>Atrás</Button>
+                )}
+                {paso < 3 ? (
+                  <Button className="min-h-11" color="primary" onPress={() => setPaso(p => p + 1)} isDisabled={(paso === 1 && !esAdmin && !formWo.trim()) || (paso === 2 && !itemsForm.length)} endContent={<ArrowRight size={16} />}>
+                    Continuar
+                  </Button>
+                ) : (
+                  <Button
+                    color="primary"
+                    onPress={pedidoEditando ? guardarEdicion : guardarPedido}
+                    isLoading={guardandoPedido}
+                    isDisabled={!itemsForm.length}
+                    startContent={<Check size={16} />}
+                  >
+                    {pedidoEditando ? 'Guardar cambios' : 'Guardar pedido'}
+                  </Button>
+                )}
+              </div>
+            )}
             <span>{pedidoEditando ? `Editar pedido${pedidoEditando.wo ? ` — ${pedidoEditando.wo}` : ''}` : 'Nuevo pedido'}</span>
             <div className="flex items-center gap-2" role="group" aria-label={`Paso ${paso} de ${PASOS.length}: ${PASOS[paso - 1]}`}>
               {PASOS.map((nombre, idx) => (
@@ -723,7 +748,7 @@ export default function PedidosPage() {
                   selectedKey={woCatalogoKey}
                   onSelectionChange={key => { seleccionarWoCatalogo(key); setDatosManuales(false) }}
                   isLoading={catalogosCargando}
-                  emptyContent={esAdmin ? 'Sin workorders. Puedes ingresar los datos manualmente.' : (legajoUsuario ? 'No hay workorders asignadas a tu legajo.' : 'Tu perfil no tiene legajo asignado.')}
+                  emptyContent={esAdmin && verTodasWos ? 'Sin workorders. Puedes ingresar los datos manualmente.' : (legajoUsuario ? 'No hay workorders asignadas a tu legajo.' : 'Tu perfil no tiene legajo asignado.')}
                 >
                   {wosDisponibles.map(w => (
                     <AutocompleteItem key={w.wo} className={CLASE_DOS_LINEAS} textValue={`${w.wo} ${w.codigo_equipo || ''} ${siteDeWo(w)}`}>
@@ -735,6 +760,12 @@ export default function PedidosPage() {
                     </AutocompleteItem>
                   ))}
                 </Autocomplete>
+
+                {esAdmin && (
+                  <Switch size="sm" isSelected={verTodasWos} onValueChange={setVerTodasWos}>
+                    <span className="text-sm">Ver WOs de todos los legajos</span>
+                  </Switch>
+                )}
 
                 {esAdmin && datosManuales ? (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -882,7 +913,7 @@ export default function PedidosPage() {
               </>
             )}
           </ModalBody>
-          <ModalFooter>
+          {!movil && <ModalFooter>
             {paso === 1 ? (
               <Button variant="flat" onPress={() => setNuevoAbierto(false)} startContent={<X size={16} />}>Cancelar</Button>
             ) : (
@@ -903,7 +934,7 @@ export default function PedidosPage() {
                 {pedidoEditando ? 'Guardar cambios' : 'Guardar pedido'}
               </Button>
             )}
-          </ModalFooter>
+          </ModalFooter>}
         </ModalContent>
       </Modal>
 
