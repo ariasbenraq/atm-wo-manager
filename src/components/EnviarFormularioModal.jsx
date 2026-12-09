@@ -1,10 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
+import AppModal from './ui/AppModal'
 import {
-  Modal, ModalContent, ModalHeader, ModalBody, ModalFooter,
   Input, Select, SelectItem, Autocomplete, AutocompleteItem, Button, Chip, Alert as HeroAlert,
 } from '@heroui/react'
-import { ExternalLink, Check, Undo2, Send } from 'lucide-react'
-import { enviarFormulario } from '../lib/enviarFormulario'
+import { ExternalLink, Check, Undo2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { db } from '../lib/db'
 import { hoyLima } from '../lib/wosTecnicos'
@@ -29,8 +28,6 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
   const [presupuestos, setPresupuestos] = useState({})
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(null)
-  const [enviando, setEnviando] = useState(null) // índice del envío en curso
-  const [enviados, setEnviados] = useState([]) // índices ya enviados
 
   useEffect(() => {
     if (!isOpen || !lista) return
@@ -41,8 +38,6 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
     setFecha(fechaLima(lista.inventory_synced_at))
     setPresupuestos(Object.fromEntries(items.map(i => [i.id, i.presupuesto || ''])))
     setError(null)
-    setEnviados([])
-    setEnviando(null)
     setCliente('')
     setClienteAuto(false)
     if (woLista) {
@@ -87,22 +82,6 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
     }
   }
 
-  async function enviarDirecto(idx) {
-    setEnviando(idx)
-    setError(null)
-    try {
-      await guardarPresupuestos()
-      await enviarFormulario({ wo: woLimpia, legajo: legajoSel, cliente, fecha, items: envios[idx] })
-      const nuevos = [...new Set([...enviados, idx])]
-      setEnviados(nuevos)
-      if (nuevos.length === envios.length) await cambiarMarca(true)
-    } catch (e) {
-      setError(e.message || 'No se pudo enviar el formulario.')
-    } finally {
-      setEnviando(null)
-    }
-  }
-
   async function cambiarMarca(enviada) {
     setGuardando(true)
     setError(null)
@@ -134,12 +113,19 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
   const enviadaEn = lista?.form_enviado_en
 
   return (
-    <Modal isOpen={isOpen} onOpenChange={abierto => !abierto && onClose()} placement="center" size="lg" scrollBehavior="inside">
-      <ModalContent>
-        <ModalHeader>Enviar al formulario de consumo</ModalHeader>
-        <ModalBody className="space-y-3">
+    <AppModal
+      isOpen={isOpen}
+      onClose={onClose}
+      cancelarLabel="Cerrar"
+      titulo="Enviar al formulario de consumo"
+      size="lg"
+      bodyClassName="space-y-3"
+      accion={enviadaEn
+        ? { label: 'Quitar marca de enviada', onPress: () => cambiarMarca(false), isLoading: guardando, variant: 'flat', icon: <Undo2 size={16} /> }
+        : { label: 'Ya lo envié', onPress: () => cambiarMarca(true), isLoading: guardando, variant: 'flat', color: 'success', icon: <Check size={16} /> }}
+    >
           <p className="text-xs text-default-500">
-            Revisa los datos y pulsa «Enviar formulario»: se envía directamente, sin abrir Google Forms.
+            Se abre el Google Form con los datos ya escritos. Revísalos y pulsa «Enviar» allí.
           </p>
 
           <Input
@@ -210,41 +196,24 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
           {envios.length > 1 && (
             <HeroAlert
               color="warning" title={`${envios.length} envíos`}
-              description={`El formulario admite hasta ${MAX_REPUESTOS_POR_ENVIO} repuestos por envío. Se envían por separado, uno tras otro.`}
+              description={`El formulario admite hasta ${MAX_REPUESTOS_POR_ENVIO} repuestos por envío. Abre y envía cada uno por separado.`}
             />
           )}
 
           <div className="space-y-2">
-            {listo ? envios.map((envio, idx) => {
-              const etiqueta = envios.length > 1 ? ` (${idx + 1} de ${envios.length}) · ${envio.length} repuesto${envio.length === 1 ? '' : 's'}` : ''
-              const hecho = enviados.includes(idx)
-              return (
-                <div key={idx} className="space-y-1">
-                  <Button
-                    color={hecho ? 'success' : 'primary'}
-                    className="min-h-11 w-full font-semibold"
-                    startContent={hecho ? <Check size={16} /> : <Send size={16} />}
-                    isLoading={enviando === idx}
-                    isDisabled={hecho || enviando !== null || guardando || Boolean(enviadaEn)}
-                    onPress={() => enviarDirecto(idx)}
-                  >
-                    {hecho ? `Enviado${etiqueta}` : `Enviar formulario${etiqueta}`}
-                  </Button>
-                  {!hecho && (
-                    <a
-                      href={urlEnvio(envio)}
-                      target="_blank" rel="noopener noreferrer"
-                      onClick={() => { guardarPresupuestos() }}
-                      className="flex items-center justify-center gap-1 text-xs text-default-500 underline"
-                    >
-                      <ExternalLink size={12} aria-hidden="true" />
-                      Abrir en Google Forms para enviarlo manualmente
-                    </a>
-                  )}
-                </div>
-              )
-            }) : (
-              <p className="text-xs text-default-400">Completa WO, legajo, correo, cliente y fecha para poder enviar.</p>
+            {listo ? envios.map((envio, idx) => (
+              <a
+                key={idx}
+                href={urlEnvio(envio)}
+                target="_blank" rel="noopener noreferrer"
+                onClick={() => { guardarPresupuestos() }}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                <ExternalLink size={16} aria-hidden="true" />
+                {envios.length > 1 ? `Abrir formulario (${idx + 1} de ${envios.length}) · ${envio.length} repuesto${envio.length === 1 ? '' : 's'}` : 'Abrir formulario'}
+              </a>
+            )) : (
+              <p className="text-xs text-default-400">Completa WO, legajo, correo, cliente y fecha para generar el enlace.</p>
             )}
           </div>
 
@@ -254,20 +223,6 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
             </p>
           )}
           {error && <p className="text-sm text-danger">{error}</p>}
-        </ModalBody>
-        <ModalFooter>
-          <Button variant="light" onPress={onClose}>Cerrar</Button>
-          {enviadaEn ? (
-            <Button variant="flat" onPress={() => cambiarMarca(false)} isLoading={guardando} startContent={<Undo2 size={16} />}>
-              Quitar marca de enviada
-            </Button>
-          ) : (
-            <Button color="success" variant="flat" onPress={() => cambiarMarca(true)} isLoading={guardando} startContent={<Check size={16} />}>
-              Ya lo envié
-            </Button>
-          )}
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+        </AppModal>
   )
 }

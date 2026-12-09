@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { leerCacheWos, siteDeWo } from '../lib/wosCache'
@@ -939,12 +940,13 @@ export default function PedidosPage() {
       </Modal>
 
       {/* Modal: recepción */}
-      <Modal isOpen={recepcionAbierta} onOpenChange={setRecepcionAbierta} placement="center" size="md">
-        <ModalContent>
-          <ModalHeader>
-            Recepcionar pedido — {pedidoRecepcion?.wo || String(pedidoRecepcion?.id || '').slice(0, 8)}
-          </ModalHeader>
-          <ModalBody className="gap-3">
+      <AppModal
+        isOpen={recepcionAbierta}
+        onClose={() => setRecepcionAbierta(false)}
+        titulo={<>Recepcionar pedido — {pedidoRecepcion?.wo || String(pedidoRecepcion?.id || '').slice(0, 8)}</>}
+        accion={{ label: 'Confirmar recepción', onPress: confirmarRecepcion, isLoading: confirmandoRecepcion, color: 'success' }}
+        size="md"
+      >
             <p className="text-sm text-default-600">
               Al confirmar, todo el pedido ingresará al inventario personal del almacén y se creará la lista{' '}
               <strong>Uso de repuestos - {pedidoRecepcion?.wo || String(pedidoRecepcion?.id || '').slice(0, 8)}</strong>.
@@ -1002,22 +1004,7 @@ export default function PedidosPage() {
             {errorRecepcion && (
               <HeroAlert color="danger" title="Error en la recepción" description={errorRecepcion} />
             )}
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={() => setRecepcionAbierta(false)} startContent={<X size={16} />}>
-              Cancelar
-            </Button>
-            <Button
-              color="success"
-              onPress={confirmarRecepcion}
-              isLoading={confirmandoRecepcion}
-              startContent={<ClipboardCheck size={16} />}
-            >
-              Confirmar recepción
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+          </AppModal>
 
       {/* Modal: detalle */}
       <Modal isOpen={Boolean(pedidoDetalle)} onOpenChange={setPedidoDetalle} placement="center" size="md">
