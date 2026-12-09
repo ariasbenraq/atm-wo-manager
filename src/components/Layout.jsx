@@ -26,6 +26,7 @@ import {
   ModalFooter,
   Alert as HeroAlert,
 } from '@heroui/react'
+import useEnfocarCampoVisible from '../hooks/useEnfocarCampoVisible'
 import { useTema, ETIQUETA_TEMA } from '../hooks/useTema'
 import { Activity, Headset, Home, Moon, Sun, SunMoon, List, LogOut, Menu, Package, Route, Shield, ShoppingCart, Warehouse } from 'lucide-react'
 
@@ -68,6 +69,8 @@ function EnlaceLateral({ item, activa, onIr }) {
 export default function Layout() {
   const { session, authLoading, syncing, cerrarSesion, sesionExpirada, profile } = useApp()
   const esAdmin = useIsAdmin()
+  // Mantiene visible el campo enfocado dentro de cualquier modal al abrirse el teclado
+  useEnfocarCampoVisible(true)
   const navigate = useNavigate()
   const location = useLocation()
   const enDemo = esModoDemo()

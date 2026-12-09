@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { coincideBusqueda } from '../lib/busqueda'
@@ -558,11 +559,12 @@ export default function RepuestosPage() {
         )}
       </div>
 
-      <Modal isOpen={creandoRepuesto} onOpenChange={abierto => !abierto && cerrarCrear()}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Crear repuesto</ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={creandoRepuesto}
+        onClose={cerrarCrear}
+        titulo="Crear repuesto"
+        accion={{ label: 'Crear repuesto', onPress: crearRepuesto }}
+      >
               <Input
                 label="Nombre del repuesto"
                 placeholder="Ej. Fuente de poder"
@@ -605,18 +607,7 @@ export default function RepuestosPage() {
                 variant="bordered"
                 radius="lg"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={cerrarCrear}>
-                Cancelar
-              </Button>
-              <Button color="primary" radius="lg" onPress={crearRepuesto}>
-                Crear repuesto
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <Modal isOpen={Boolean(repuestoDetalle)} onOpenChange={abierto => !abierto && cerrarDetalle()}>
         <ModalContent>
@@ -698,11 +689,12 @@ export default function RepuestosPage() {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={Boolean(repuestoEditando)} onOpenChange={abierto => !abierto && cerrarEdicion()}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Editar repuesto</ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={Boolean(repuestoEditando)}
+        onClose={cerrarEdicion}
+        titulo="Editar repuesto"
+        accion={{ label: 'Guardar cambios', onPress: actualizarRepuesto, isLoading: guardandoEdicion }}
+      >
               <Input
                 label="Nombre del repuesto"
                 value={editNombre}
@@ -742,18 +734,7 @@ export default function RepuestosPage() {
                 variant="bordered"
                 radius="lg"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={cerrarEdicion}>
-                Cancelar
-              </Button>
-              <Button color="primary" radius="lg" onPress={actualizarRepuesto} isLoading={guardandoEdicion}>
-                Guardar cambios
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <Modal
         isOpen={Boolean(repuestoSeleccionado)}

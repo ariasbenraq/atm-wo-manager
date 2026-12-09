@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { db } from '../lib/db'
@@ -1270,11 +1271,12 @@ export default function MisListasPage() {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={editandoNombre} onOpenChange={abierto => !abierto && setEditandoNombre(false)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Editar lista</ModalHeader>
-            <ModalBody>
+      <AppModal
+        isOpen={editandoNombre}
+        onClose={() => setEditandoNombre(false)}
+        titulo="Editar lista"
+        accion={{ label: 'Guardar', onPress: actualizarNombre }}
+      >
               <Input
                 label="Nombre de la lista"
                 value={editNombre}
@@ -1306,24 +1308,14 @@ export default function MisListasPage() {
                 radius="lg"
                 className="mt-3"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" onPress={() => setEditandoNombre(false)}>
-                Cancelar
-              </Button>
-              <Button color="primary" onPress={actualizarNombre}>
-                Guardar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
-      <Modal isOpen={Boolean(editandoItem)} onOpenChange={abierto => !abierto && cerrarEditarItem()}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Editar item</ModalHeader>
-              <ModalBody>
+      <AppModal
+        isOpen={Boolean(editandoItem)}
+        onClose={cerrarEditarItem}
+        titulo="Editar item"
+        accion={{ label: 'Guardar', onPress: guardarEditarItem, isDisabled: guardandoItem || !editItemRepuestoId, isLoading: guardandoItem }}
+      >
                 <div className="space-y-4">
                   <Autocomplete
                     {...LISTA_DOS_LINEAS}
@@ -1354,24 +1346,14 @@ export default function MisListasPage() {
                     radius="lg"
                   />
                 </div>
-              </ModalBody>
-            <ModalFooter>
-              <Button variant="light" onPress={cerrarEditarItem}>
-                Cancelar
-              </Button>
-              <Button color="primary" onPress={guardarEditarItem} isDisabled={guardandoItem || !editItemRepuestoId} isLoading={guardandoItem}>
-                Guardar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+              </AppModal>
 
-      <Modal isOpen={agregandoItem} onOpenChange={abierto => !abierto && setAgregandoItem(false)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Agregar repuesto</ModalHeader>
-            <ModalBody>
+      <AppModal
+        isOpen={agregandoItem}
+        onClose={() => setAgregandoItem(false)}
+        titulo="Agregar repuesto"
+        accion={{ label: 'Agregar', onPress: agregarItemALista, isDisabled: guardandoAgregarItem || !agregarItemRepuestoId, isLoading: guardandoAgregarItem }}
+      >
               <div className="space-y-4">
                 <Autocomplete
                   {...LISTA_DOS_LINEAS}
@@ -1402,23 +1384,7 @@ export default function MisListasPage() {
                   radius="lg"
                 />
               </div>
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" onPress={() => setAgregandoItem(false)}>
-                Cancelar
-              </Button>
-              <Button
-                color="primary"
-                onPress={agregarItemALista}
-                isDisabled={guardandoAgregarItem || !agregarItemRepuestoId}
-                isLoading={guardandoAgregarItem}
-              >
-                Agregar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <EnviarFormularioModal
         isOpen={enviandoForm && puedeEnviarForm}
@@ -1480,10 +1446,12 @@ export default function MisListasPage() {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={revirtiendo} onOpenChange={abierto => !abierto && setRevirtiendo(false)}>
-        <ModalContent>
-          <ModalHeader className="text-default-900">Revertir sincronización</ModalHeader>
-          <ModalBody>
+      <AppModal
+        isOpen={revirtiendo}
+        onClose={() => setRevirtiendo(false)}
+        titulo="Revertir sincronización"
+        accion={{ label: 'Revertir', onPress: revertirSincronizacion, isDisabled: guardandoReversion || !motivoReversion.trim(), isLoading: guardandoReversion, color: 'warning' }}
+      >
             <p className="text-sm text-default-600">
               Se devolverá al almacén lo que esta lista descontó y la lista quedará editable para corregirla y volver a sincronizar.
             </p>
@@ -1500,20 +1468,7 @@ export default function MisListasPage() {
               isRequired
               className="mt-3"
             />
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="light" onPress={() => setRevirtiendo(false)}>Cancelar</Button>
-            <Button
-              color="warning"
-              onPress={revertirSincronizacion}
-              isLoading={guardandoReversion}
-              isDisabled={guardandoReversion || !motivoReversion.trim()}
-            >
-              Revertir
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+          </AppModal>
 
       <Modal isOpen={erroresSync.length > 0} onOpenChange={abierto => !abierto && setErroresSync([])}>
         <ModalContent>

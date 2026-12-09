@@ -147,31 +147,47 @@ export function dividirEnEnvios(items) {
   return envios
 }
 
+// Posición (0 = inicio) de la sección «Detalle de repuestos NN» dentro del formulario, por cantidad de repuestos.
+// Google la necesita en `pageHistory` para dar por válida una respuesta enviada sin navegar el formulario.
+const PAGINA_POR_CANTIDAD = { 5: 1, 6: 2, 7: 3, 4: 4, 3: 5, 2: 6, 1: 7 }
+
+// Campos del formulario como pares [clave, valor] (sirven para la URL prellenada y para el envío directo).
 // items: [{ partNumber, cantidad, presupuesto }] (1 a 7). fecha: 'AAAA-MM-DD'.
-// email: correo del técnico; el formulario lo recoge en un campo propio (parámetro «emailAddress»).
-export function construirUrlFormulario({ wo, legajo, email, cliente, fecha, items }) {
+export function construirCamposFormulario({ wo, legajo, cliente, fecha, items }) {
   if (!items.length || items.length > MAX_REPUESTOS_POR_ENVIO) {
     throw new Error('El formulario admite de 1 a 7 repuestos por envío.')
   }
+  const campos = []
+  if (wo) campos.push([`entry.${CAMPO.wo}`, wo])
+  if (legajo) campos.push([`entry.${CAMPO.legajo}`, legajo])
+  campos.push([`entry.${CAMPO.zona}`, ZONA_FORM])
+  if (cliente) campos.push([`entry.${CAMPO.cliente}`, cliente])
+  const [a, m, d] = String(fecha || '').split('-')
+  if (a && m && d) {
+    campos.push([`entry.${CAMPO.fecha}_year`, String(Number(a))])
+    campos.push([`entry.${CAMPO.fecha}_month`, String(Number(m))])
+    campos.push([`entry.${CAMPO.fecha}_day`, String(Number(d))])
+  }
+  campos.push([`entry.${CAMPO.cantidad}`, String(items.length).padStart(2, '0')])
+  SECCIONES[items.length].forEach(([pn, cant, pres], i) => {
+    const it = items[i]
+    campos.push([`entry.${pn}`, it.partNumber || ''])
+    campos.push([`entry.${cant}`, String(it.cantidad ?? 1)])
+    if (it.presupuesto) campos.push([`entry.${pres}`, it.presupuesto])
+  })
+  return campos
+}
+
+// Valor de `pageHistory` para un envío con `cantidad` repuestos (inicio -> sección de detalle)
+export function paginaFormulario(cantidad) {
+  return `0,${PAGINA_POR_CANTIDAD[cantidad]}`
+}
+
+// email: correo del técnico; el formulario lo recoge en un campo propio (parámetro «emailAddress»).
+export function construirUrlFormulario({ email, ...datos }) {
   const params = new URLSearchParams()
   params.set('usp', 'pp_url')
   if (email) params.set('emailAddress', email)
-  if (wo) params.set(`entry.${CAMPO.wo}`, wo)
-  if (legajo) params.set(`entry.${CAMPO.legajo}`, legajo)
-  params.set(`entry.${CAMPO.zona}`, ZONA_FORM)
-  if (cliente) params.set(`entry.${CAMPO.cliente}`, cliente)
-  const [a, m, d] = String(fecha || '').split('-')
-  if (a && m && d) {
-    params.set(`entry.${CAMPO.fecha}_year`, String(Number(a)))
-    params.set(`entry.${CAMPO.fecha}_month`, String(Number(m)))
-    params.set(`entry.${CAMPO.fecha}_day`, String(Number(d)))
-  }
-  params.set(`entry.${CAMPO.cantidad}`, String(items.length).padStart(2, '0'))
-  SECCIONES[items.length].forEach(([pn, cant, pres], i) => {
-    const it = items[i]
-    params.set(`entry.${pn}`, it.partNumber || '')
-    params.set(`entry.${cant}`, String(it.cantidad ?? 1))
-    if (it.presupuesto) params.set(`entry.${pres}`, it.presupuesto)
-  })
+  for (const [k, v] of construirCamposFormulario(datos)) params.set(k, v)
   return `${FORM_BASE}?${params.toString()}`
 }
