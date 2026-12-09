@@ -606,13 +606,18 @@ export default function AdminUsuariosPage() {
       </Modal>
 
       {/* Eliminar cuenta / rechazar solicitud */}
-      <Modal isOpen={Boolean(eliminando)} onOpenChange={abierto => !abierto && !guardando && setEliminando(null)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-danger">
-              {eliminando?.estado === 'pendiente' ? 'Rechazar solicitud' : 'Eliminar cuenta'}
-            </ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={Boolean(eliminando)}
+        onClose={() => !guardando && setEliminando(null)}
+        titulo={eliminando?.estado === 'pendiente' ? 'Rechazar solicitud' : 'Eliminar cuenta'}
+        accion={{
+          label: eliminando?.estado === 'pendiente' ? 'Rechazar y eliminar' : 'Eliminar cuenta',
+          onPress: confirmarEliminar,
+          isLoading: guardando,
+          isDisabled: fraseConfirmacion !== FRASE_ELIMINAR,
+          color: 'danger',
+        }}
+      >
               <div className="flex gap-3 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
                 <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <p>
@@ -640,24 +645,7 @@ export default function AdminUsuariosPage() {
                 radius="lg"
                 color="danger"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={() => setEliminando(null)} isDisabled={guardando}>
-                Cancelar
-              </Button>
-              <Button
-                color="danger"
-                radius="lg"
-                onPress={confirmarEliminar}
-                isLoading={guardando}
-                isDisabled={fraseConfirmacion !== FRASE_ELIMINAR}
-              >
-                {eliminando?.estado === 'pendiente' ? 'Rechazar y eliminar' : 'Eliminar cuenta'}
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       {/* Reiniciar clave */}
       <Modal isOpen={Boolean(reiniciando)} onOpenChange={abierto => !abierto && setReiniciando(null)}>

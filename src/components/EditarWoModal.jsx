@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Input, Button, Alert } from '@heroui/react'
-import useMediaQuery from '@mui/material/useMediaQuery'
-import { X, Check } from 'lucide-react'
+import { Input, Alert } from '@heroui/react'
+import { Check } from 'lucide-react'
+import AppModal from './ui/AppModal'
 import { supabase } from '../lib/supabase'
 import { horaAMinutos } from '../lib/date'
 import { mesAISO } from '../lib/excel'
@@ -40,7 +40,6 @@ function prepararCampo(campo, valor) {
 }
 
 export default function EditarWoModal({ wo, onClose, onGuardada }) {
-  const movil = useMediaQuery('(max-width:639px)')
   const [iniciales] = useState(() => Object.fromEntries(
     CAMPOS_FORMULARIO.map(([, campo]) => [campo, prepararCampo(campo, wo[campo])])
   ))
@@ -92,17 +91,14 @@ export default function EditarWoModal({ wo, onClose, onGuardada }) {
   }
 
   return (
-    <Modal
+    <AppModal
       isOpen
-      onOpenChange={abierto => !abierto && onClose()}
+      onClose={guardando ? () => {} : onClose}
       isDismissable={false}
-      placement={movil ? 'bottom' : 'center'}
+      titulo={`Editar WO ${wo.wo}`}
       size="2xl"
-      scrollBehavior="inside"
+      accion={{ label: 'Guardar cambios', onPress: guardar, isLoading: guardando, icon: <Check size={16} /> }}
     >
-      <ModalContent>
-        <ModalHeader>Editar WO {wo.wo}</ModalHeader>
-        <ModalBody>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {CAMPOS_FORMULARIO.map(([etiqueta, campo]) => (
               <Input
@@ -115,19 +111,8 @@ export default function EditarWoModal({ wo, onClose, onGuardada }) {
               />
             ))}
           </div>
-        </ModalBody>
-        <ModalFooter className="flex-col">
-          {error && <Alert color="danger" title="No se pudo guardar" description={error} />}
-          <div className="flex justify-end gap-2">
-            <Button variant="flat" onPress={onClose} isDisabled={guardando} startContent={<X size={16} />}>
-              Cancelar
-            </Button>
-            <Button color="primary" onPress={guardar} isLoading={guardando} startContent={<Check size={16} />}>
-              Guardar cambios
-            </Button>
-          </div>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+        
+      {error && <Alert color="danger" title="No se pudo guardar" description={error} />}
+    </AppModal>
   )
 }

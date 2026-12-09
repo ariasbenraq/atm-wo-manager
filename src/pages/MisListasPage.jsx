@@ -1161,18 +1161,17 @@ export default function MisListasPage() {
         </>
       )}
 
-      <Modal
+      <AppModal
         isOpen={creando}
-        onOpenChange={abierto => !abierto && setCreando(false)}
-        placement="center"
-        scrollBehavior="inside"
+        onClose={() => setCreando(false)}
+        onCancelar={pasoCrear === 'elegir' ? () => setCreando(false) : () => setPasoCrear('elegir')}
+        cancelarLabel={pasoCrear === 'elegir' ? 'Cancelar' : 'Atrás'}
+        titulo={pasoCrear === 'elegir' ? 'Crear nueva lista' : 'Confirmar nueva lista'}
+        bodyClassName="space-y-3"
+        accion={pasoCrear === 'elegir'
+          ? { label: 'Continuar', onPress: () => setPasoCrear('confirmar'), isDisabled: !woNueva }
+          : { label: 'Confirmar y crear', onPress: crearLista, isDisabled: guardandoLista || !woNueva, isLoading: guardandoLista }}
       >
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">
-              {pasoCrear === 'elegir' ? 'Crear nueva lista' : 'Confirmar nueva lista'}
-            </ModalHeader>
-            <ModalBody>
               {pasoCrear === 'elegir' ? (
                 <>
                   <Input
@@ -1245,31 +1244,7 @@ export default function MisListasPage() {
                   {errorNombre && <p className="text-xs text-danger" role="alert">{errorNombre}</p>}
                 </>
               ) : null}
-            </ModalBody>
-            <ModalFooter>
-              {pasoCrear === 'elegir' ? (
-                <>
-                  <Button variant="light" onPress={() => setCreando(false)}>
-                    Cancelar
-                  </Button>
-                  <Button color="primary" onPress={() => setPasoCrear('confirmar')} isDisabled={!woNueva}>
-                    Continuar
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="light" onPress={() => setPasoCrear('elegir')} isDisabled={guardandoLista} startContent={<ArrowLeft size={16} />}>
-                    Atrás
-                  </Button>
-                  <Button color="primary" onPress={crearLista} isDisabled={guardandoLista || !woNueva} isLoading={guardandoLista}>
-                    Confirmar y crear
-                  </Button>
-                </>
-              )}
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <AppModal
         isOpen={editandoNombre}
