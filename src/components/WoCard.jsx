@@ -1,6 +1,7 @@
 import SectionCard from './ui/SectionCard'
 import BotonCopiar from './ui/BotonCopiar'
 import BotonDatosInforme from './BotonDatosInforme'
+import BotonCopiarInforme from './BotonCopiarInforme'
 import { User, ChevronRight, StickyNote } from 'lucide-react'
 import { formatearFecha } from '../lib/date'
 import { siteDeWo } from '../lib/wosCache'
@@ -93,7 +94,10 @@ export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '
             </div>
           </div>
         )}
-        <BotonDatosInforme wo={wo} nota={nota} className="mt-1 min-h-11 w-full" />
+        <div className="mt-1 flex gap-2">
+          <BotonDatosInforme wo={wo} nota={nota} className="min-h-11 flex-1" />
+          <BotonCopiarInforme nota={nota} className="min-h-11 flex-1" />
+        </div>
       </div>
     </SectionCard>
   )

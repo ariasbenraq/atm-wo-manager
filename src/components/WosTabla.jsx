@@ -2,6 +2,7 @@ import { ChevronRight, StickyNote } from 'lucide-react'
 import SectionCard from './ui/SectionCard'
 import BotonCopiar from './ui/BotonCopiar'
 import BotonDatosInforme from './BotonDatosInforme'
+import BotonCopiarInforme from './BotonCopiarInforme'
 import { formatearFecha } from '../lib/date'
 import { siteDeWo } from '../lib/wosCache'
 import { CHIP_FECHA_HORA, clasesEstado, clasesBanco } from '../lib/wosEstilos'
@@ -82,6 +83,7 @@ export default function WosTabla({ filas, onAbrir }) {
                     </span>
                   )}
                   <BotonDatosInforme wo={wo} nota={nota} className="mt-1 min-h-8 w-full" />
+                  <BotonCopiarInforme nota={nota} className="mt-1 min-h-8 w-full" />
                   {/* En pantallas sin columna «ID», va debajo de la WO */}
                   <div className="mt-1 xl:hidden">{id}</div>
                 </td>
