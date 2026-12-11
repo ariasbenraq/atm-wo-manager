@@ -1,5 +1,6 @@
 import SectionCard from './ui/SectionCard'
 import BotonCopiar from './ui/BotonCopiar'
+import BotonDatosInforme from './BotonDatosInforme'
 import { User, ChevronRight, StickyNote } from 'lucide-react'
 import { formatearFecha } from '../lib/date'
 import { siteDeWo } from '../lib/wosCache'
@@ -25,7 +26,7 @@ function CampoCopiable({ etiqueta, valor, destacado = false, clasesValor = null 
   )
 }
 
-export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '', tieneNota = false, onClick }) {
+export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '', nota = '', onClick }) {
   const site = siteDeWo(wo)
 
   return (
@@ -38,7 +39,7 @@ export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <CampoCopiable etiqueta="WO" valor={wo.wo} destacado />
-          {tieneNota && (
+          {nota && (
             <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-primary-700">
               <StickyNote size={14} aria-hidden="true" /> Con nota
             </span>
@@ -92,6 +93,7 @@ export default function WoCard({ wo, estadoFecha, tecnico = '', fondo, grupo = '
             </div>
           </div>
         )}
+        <BotonDatosInforme wo={wo} nota={nota} className="mt-1 min-h-11 w-full" />
       </div>
     </SectionCard>
   )

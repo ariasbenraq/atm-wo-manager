@@ -1,13 +1,14 @@
 import { ChevronRight, StickyNote } from 'lucide-react'
 import SectionCard from './ui/SectionCard'
 import BotonCopiar from './ui/BotonCopiar'
+import BotonDatosInforme from './BotonDatosInforme'
 import { formatearFecha } from '../lib/date'
 import { siteDeWo } from '../lib/wosCache'
 import { CHIP_FECHA_HORA, clasesEstado, clasesBanco } from '../lib/wosEstilos'
 
 const COLUMNAS = [
   ['Fecha y hora', 'w-32'],
-  ['WO', 'w-40'],
+  ['WO', 'w-44'],
   ['ID', 'hidden w-40 xl:table-cell'],
   ['Site', ''],
   ['Modelo / Serie', 'w-40 xl:w-48'],
@@ -35,7 +36,7 @@ function Copiable({ etiqueta, valor, className = '', clasesValor = '' }) {
   )
 }
 
-// Vista de escritorio de la lista de WOs. `filas`: [{ wo, estadoFecha, tecnico, fondo, grupo, tieneNota }]
+// Vista de escritorio de la lista de WOs. `filas`: [{ wo, estadoFecha, tecnico, fondo, grupo, nota }]
 export default function WosTabla({ filas, onAbrir }) {
   return (
     <SectionCard padding="none" className="overflow-x-auto">
@@ -51,7 +52,7 @@ export default function WosTabla({ filas, onAbrir }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-default-200">
-          {filas.map(({ wo, estadoFecha, tecnico, fondo = '', grupo, tieneNota }) => {
+          {filas.map(({ wo, estadoFecha, tecnico, fondo = '', grupo, nota }) => {
             const banco = clasesBanco(wo.cliente)
             const id = (
               <Copiable
@@ -75,11 +76,12 @@ export default function WosTabla({ filas, onAbrir }) {
                 </td>
                 <td className="px-3 py-2.5">
                   <Copiable etiqueta="WO" valor={wo.wo} clasesValor="font-semibold" />
-                  {tieneNota && (
+                  {nota && (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-700">
                       <StickyNote size={14} aria-hidden="true" /> Con nota
                     </span>
                   )}
+                  <BotonDatosInforme wo={wo} nota={nota} className="mt-1 min-h-8 w-full" />
                   {/* En pantallas sin columna «ID», va debajo de la WO */}
                   <div className="mt-1 xl:hidden">{id}</div>
                 </td>

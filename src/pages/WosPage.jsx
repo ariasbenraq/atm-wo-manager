@@ -246,7 +246,7 @@ export default function WosPage() {
     const grupo = grupoDeLegajo(wo.legajo)
     return {
       wo,
-      tieneNota: Boolean(notas[wo.wo]?.texto),
+      nota: notas[wo.wo]?.texto || '',
       estadoFecha: fechaEstado(wo.fecha),
       tecnico: nombreDeWo(wo, nombres),
       fondo: grupo ? clasesDeColor(colores[grupo]) : undefined,
