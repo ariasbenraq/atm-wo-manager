@@ -3,17 +3,17 @@ import { Textarea, Button } from '@heroui/react'
 import { MessageCircle, Send, Pencil, Trash2, Check, X } from 'lucide-react'
 import { MAX_COMENTARIO } from '../hooks/useComentariosWo'
 
-function hace(iso) {
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  const min = Math.max(0, Math.round((Date.now() - t) / 60000))
-  if (min < 1) return 'ahora'
-  if (min < 60) return `hace ${min} min`
-  const h = Math.round(min / 60)
-  if (h < 24) return `hace ${h} h`
-  const d = Math.round(h / 24)
-  if (d < 7) return `hace ${d} d`
-  return new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(t))
+function fechaHora(iso) {
+  const f = new Date(iso)
+  if (Number.isNaN(f.getTime())) return ''
+  return new Intl.DateTimeFormat('es-PE', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(f).replace(',', '')
+}
+
+function iniciales(nombre) {
+  const letras = String(nombre || '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('')
+  return (letras || 'Tú').toUpperCase()
 }
 
 function Comentario({ wo, c, onEditar, onEliminar }) {
@@ -32,10 +32,16 @@ function Comentario({ wo, c, onEditar, onEliminar }) {
         aria-hidden="true"
         className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700"
       >
-        Tú
+        {iniciales(c.autor)}
       </span>
       <div className="min-w-0 flex-1">
         <div className="rounded-2xl bg-default-100 px-3 py-2">
+          <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2 text-xs">
+            <span className="text-sm font-semibold text-foreground">{c.autor || 'Tú'}</span>
+            {c.legajo && <span className="font-medium text-default-600">{c.legajo}</span>}
+            <time dateTime={c.creado} className="text-default-500">{fechaHora(c.creado)}</time>
+            {c.editado && <span className="text-default-500">· editado</span>}
+          </div>
           {editando ? (
             <Textarea
               aria-label="Editar comentario"
@@ -52,8 +58,6 @@ function Comentario({ wo, c, onEditar, onEliminar }) {
           )}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 px-1 text-xs text-default-500">
-          <time dateTime={c.creado} title={new Date(c.creado).toLocaleString('es-PE')}>{hace(c.creado)}</time>
-          {c.editado && <span>editado</span>}
           {editando ? (
             <>
               <button type="button" onClick={guardar} disabled={!texto.trim()} className="inline-flex min-h-8 items-center gap-1 font-medium text-primary-700 disabled:opacity-50">
@@ -107,7 +111,7 @@ export default function ComentariosWo({ wo, lista = [], onAgregar, onEditar, onE
       <div className="mb-2 flex items-center gap-1.5">
         <MessageCircle size={16} className="text-default-500" aria-hidden="true" />
         <h3 className="text-base font-semibold">Comentarios</h3>
-        <span className="text-xs text-default-500">({lista.length} · solo tú los ves)</span>
+        <span className="text-xs text-default-500">(solo tú los ves)</span>
       </div>
 
       {lista.length > 0 ? (

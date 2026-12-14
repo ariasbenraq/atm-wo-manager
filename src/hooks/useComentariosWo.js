@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useApp } from '../context/AppContext'
 import { cargarPreferencia, guardarPreferencia } from '../lib/preferencias'
 
+export function nombreDePerfil(profile) {
+  const completo = [profile?.nombre, profile?.apellido].filter(Boolean).join(' ').trim()
+  return completo || String(profile?.full_name || '').trim() || String(profile?.username || '').trim()
+}
+
 const CLAVE = 'wo_comentarios'
 export const MAX_COMENTARIO = 500
 export const MAX_COMENTARIOS_POR_WO = 100
@@ -9,9 +14,10 @@ export const MAX_COMENTARIOS_POR_WO = 100
 // Cadena de comentarios personales por WO (además de «Mi nota», que no se toca: de ella salen
 // «Copiar informe» y los datos de informe). Se guarda en `preferencias_usuario` (solo la ve su dueño)
 // y en este dispositivo para uso sin conexión. Va por número de WO, como las notas.
-// Forma: { [wo]: [{ id, texto, creado, editado? }] } en orden cronológico.
+// Forma: { [wo]: [{ id, texto, creado, autor, legajo, editado? }] } en orden cronológico;
+// autor y legajo se guardan al comentar (los comentarios antiguos no los tienen).
 export function useComentariosWo() {
-  const { session } = useApp()
+  const { session, profile } = useApp()
   const userId = session?.user?.id
   const [comentarios, setComentarios] = useState({})
   const actual = useRef({})
@@ -44,9 +50,15 @@ export function useComentariosWo() {
     const limpio = (texto || '').trim().slice(0, MAX_COMENTARIO)
     if (!limpio) return Promise.resolve()
     const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    return aplicar(wo, lista => [...lista, { id, texto: limpio, creado: new Date().toISOString() }]
+    return aplicar(wo, lista => [...lista, {
+      id,
+      texto: limpio,
+      creado: new Date().toISOString(),
+      autor: nombreDePerfil(profile),
+      legajo: String(profile?.legajo || '').replace(/\s+/g, '').toUpperCase(),
+    }]
       .slice(-MAX_COMENTARIOS_POR_WO))
-  }, [aplicar])
+  }, [aplicar, profile])
 
   const editarComentario = useCallback((wo, id, texto) => {
     const limpio = (texto || '').trim().slice(0, MAX_COMENTARIO)
