@@ -26,6 +26,8 @@ import { useColoresLegajo } from '../hooks/useColoresLegajo'
 import { useVistaWos } from '../hooks/useVistaWos'
 import { useNotasWo } from '../hooks/useNotasWo'
 import NotaWo from '../components/NotaWo'
+import ComentariosWo from '../components/ComentariosWo'
+import { useComentariosWo } from '../hooks/useComentariosWo'
 import { clasesDeColor, grupoDeLegajo, GRUPOS } from '../lib/coloresTarjeta'
 import EmptyState from '../components/ui/EmptyState'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -93,6 +95,7 @@ export default function WosPage() {
   const esAdmin = usePuedeGestionarWos()
   const { colores, cambiar: cambiarColor, restablecer: restablecerColores } = useColoresLegajo()
   const { notas, guardarNota } = useNotasWo()
+  const { comentarios, agregarComentario, editarComentario, eliminarComentario } = useComentariosWo()
 
   const [wos, setWos] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -594,7 +597,17 @@ export default function WosPage() {
               })}
             </dl>
             {detalle && (
-              <NotaWo key={detalle.wo} wo={detalle.wo} nota={notas[detalle.wo]} onGuardar={guardarNota} />
+              <>
+                <NotaWo key={detalle.wo} wo={detalle.wo} nota={notas[detalle.wo]} onGuardar={guardarNota} />
+                <ComentariosWo
+                  key={`c-${detalle.wo}`}
+                  wo={detalle.wo}
+                  lista={comentarios[detalle.wo]}
+                  onAgregar={agregarComentario}
+                  onEditar={editarComentario}
+                  onEliminar={eliminarComentario}
+                />
+              </>
             )}
           </ModalBody>
           <ModalFooter>
