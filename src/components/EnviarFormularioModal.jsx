@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import AppModal from './ui/AppModal'
 import {
-  Modal, ModalContent, ModalHeader, ModalBody, ModalFooter,
   Input, Select, SelectItem, Autocomplete, AutocompleteItem, Button, Chip, Alert as HeroAlert,
 } from '@heroui/react'
 import { ExternalLink, Check, Undo2 } from 'lucide-react'
@@ -113,10 +113,17 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
   const enviadaEn = lista?.form_enviado_en
 
   return (
-    <Modal isOpen={isOpen} onOpenChange={abierto => !abierto && onClose()} placement="center" size="lg" scrollBehavior="inside">
-      <ModalContent>
-        <ModalHeader>Enviar al formulario de consumo</ModalHeader>
-        <ModalBody className="space-y-3">
+    <AppModal
+      isOpen={isOpen}
+      onClose={onClose}
+      cancelarLabel="Cerrar"
+      titulo="Enviar al formulario de consumo"
+      size="lg"
+      bodyClassName="space-y-3"
+      accion={enviadaEn
+        ? { label: 'Quitar marca de enviada', onPress: () => cambiarMarca(false), isLoading: guardando, variant: 'flat', icon: <Undo2 size={16} /> }
+        : { label: 'Ya lo envié', onPress: () => cambiarMarca(true), isLoading: guardando, variant: 'flat', color: 'success', icon: <Check size={16} /> }}
+    >
           <p className="text-xs text-default-500">
             Se abre el Google Form con los datos ya escritos. Revísalos y pulsa «Enviar» allí.
           </p>
@@ -216,20 +223,6 @@ export default function EnviarFormularioModal({ isOpen, onClose, lista, items, l
             </p>
           )}
           {error && <p className="text-sm text-danger">{error}</p>}
-        </ModalBody>
-        <ModalFooter>
-          <Button variant="light" onPress={onClose}>Cerrar</Button>
-          {enviadaEn ? (
-            <Button variant="flat" onPress={() => cambiarMarca(false)} isLoading={guardando} startContent={<Undo2 size={16} />}>
-              Quitar marca de enviada
-            </Button>
-          ) : (
-            <Button color="success" variant="flat" onPress={() => cambiarMarca(true)} isLoading={guardando} startContent={<Check size={16} />}>
-              Ya lo envié
-            </Button>
-          )}
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+        </AppModal>
   )
 }

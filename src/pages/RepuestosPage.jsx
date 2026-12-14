@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { coincideBusqueda } from '../lib/busqueda'
@@ -558,11 +559,12 @@ export default function RepuestosPage() {
         )}
       </div>
 
-      <Modal isOpen={creandoRepuesto} onOpenChange={abierto => !abierto && cerrarCrear()}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Crear repuesto</ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={creandoRepuesto}
+        onClose={cerrarCrear}
+        titulo="Crear repuesto"
+        accion={{ label: 'Crear repuesto', onPress: crearRepuesto }}
+      >
               <Input
                 label="Nombre del repuesto"
                 placeholder="Ej. Fuente de poder"
@@ -605,18 +607,7 @@ export default function RepuestosPage() {
                 variant="bordered"
                 radius="lg"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={cerrarCrear}>
-                Cancelar
-              </Button>
-              <Button color="primary" radius="lg" onPress={crearRepuesto}>
-                Crear repuesto
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <Modal isOpen={Boolean(repuestoDetalle)} onOpenChange={abierto => !abierto && cerrarDetalle()}>
         <ModalContent>
@@ -698,11 +689,12 @@ export default function RepuestosPage() {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={Boolean(repuestoEditando)} onOpenChange={abierto => !abierto && cerrarEdicion()}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Editar repuesto</ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={Boolean(repuestoEditando)}
+        onClose={cerrarEdicion}
+        titulo="Editar repuesto"
+        accion={{ label: 'Guardar cambios', onPress: actualizarRepuesto, isLoading: guardandoEdicion }}
+      >
               <Input
                 label="Nombre del repuesto"
                 value={editNombre}
@@ -742,28 +734,21 @@ export default function RepuestosPage() {
                 variant="bordered"
                 radius="lg"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={cerrarEdicion}>
-                Cancelar
-              </Button>
-              <Button color="primary" radius="lg" onPress={actualizarRepuesto} isLoading={guardandoEdicion}>
-                Guardar cambios
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
-      <Modal
+      <AppModal
         isOpen={Boolean(repuestoSeleccionado)}
-        onOpenChange={abierto => !abierto && cerrarSelectorLista()}
+        onClose={cerrarSelectorLista}
+        titulo={creandoListaModal ? 'Crear nueva lista' : listaAgregada ? 'Repuesto agregado' : 'Agregar a lista'}
+        cancelarLabel={listaAgregada ? 'Cerrar' : 'Cancelar'}
+        onCancelar={creandoListaModal ? () => setCreandoListaModal(false) : cerrarSelectorLista}
+        bodyClassName=""
+        accion={creandoListaModal || (!listaAgregada && listasDisponibles.length === 0)
+          ? { label: 'Crear y agregar', onPress: crearListaYAgregar, isDisabled: guardandoNuevaLista, isLoading: guardandoNuevaLista }
+          : undefined}
       >
-        <ModalContent>
-          {creandoListaModal ? (
-            <>
-              <ModalHeader className="text-default-900">Crear nueva lista</ModalHeader>
-              <ModalBody>
+        {creandoListaModal ? (
+          <>
                 <Input
                   label="Nombre de la lista"
                   placeholder="Ej. Repuestos preventivo"
@@ -810,20 +795,9 @@ export default function RepuestosPage() {
                   radius="lg"
                   className="mt-3"
                 />
-              </ModalBody>
-              <ModalFooter>
-                <Button variant="light" radius="lg" onPress={() => setCreandoListaModal(false)}>
-                  Cancelar
-                </Button>
-                <Button color="primary" radius="lg" onPress={crearListaYAgregar} isDisabled={guardandoNuevaLista} isLoading={guardandoNuevaLista}>
-                  Crear y agregar
-                </Button>
-              </ModalFooter>
-            </>
-          ) : listaAgregada ? (
-            <>
-              <ModalHeader className="text-default-900">Repuesto agregado</ModalHeader>
-              <ModalBody>
+              </>
+        ) : listaAgregada ? (
+          <>
                 <div className="flex items-center gap-3 py-2">
                   <div className="rounded-full bg-success-50 p-2 text-success-600">
                     <Check size={20} />
@@ -832,12 +806,9 @@ export default function RepuestosPage() {
                     Repuesto agregado a la lista correctamente.
                   </p>
                 </div>
-              </ModalBody>
-            </>
-          ) : (
-            <>
-              <ModalHeader className="text-default-900">Agregar a lista</ModalHeader>
-              <ModalBody>
+              </>
+        ) : (
+          <>
                 <Input
                   label="Cantidad"
                   type="text"
@@ -910,27 +881,9 @@ export default function RepuestosPage() {
                     </Button>
                   </div>
                 )}
-              </ModalBody>
-              <ModalFooter>
-                {listasDisponibles.length === 0 ? (
-                  <>
-                    <Button variant="light" radius="lg" onPress={cerrarSelectorLista}>
-                      Cancelar
-                    </Button>
-                    <Button color="primary" radius="lg" onPress={crearListaYAgregar} isDisabled={guardandoNuevaLista} isLoading={guardandoNuevaLista}>
-                      Crear y agregar
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="light" radius="lg" onPress={cerrarSelectorLista} className="w-full">
-                    Cancelar
-                  </Button>
-                )}
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </Modal>
+              </>
+        )}
+      </AppModal>
     </div>
   )
 }

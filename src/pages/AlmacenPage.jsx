@@ -17,6 +17,7 @@ import OpcionDosLineas from '../components/ui/OpcionDosLineas'
 import { LISTA_DOS_LINEAS, CLASE_DOS_LINEAS } from '../components/ui/listaOpciones'
 import { Search, Plus, Minus, Warehouse, History, RotateCcw, Pencil, Trash2, Clock } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
+import AppModal from '../components/ui/AppModal'
 
 // Por debajo o igual a este número, el repuesto se marca como «stock bajo»
 const STOCK_BAJO = 2
@@ -627,11 +628,12 @@ export default function AlmacenPage() {
         </>
       )}
 
-      <Modal isOpen={ajustando} onOpenChange={abierto => !abierto && setAjustando(false)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Ajustar inventario</ModalHeader>
-            <ModalBody className="space-y-4">
+      <AppModal
+        isOpen={ajustando}
+        onClose={() => setAjustando(false)}
+        titulo="Ajustar inventario"
+        accion={{ label: 'Guardar', onPress: ajustarInventario, isLoading: guardandoAjuste, isDisabled: guardandoAjuste || !ajustePartNumber.trim() || !parseInt(ajusteCantidad, 10) }}
+      >
               <Autocomplete
                 {...LISTA_DOS_LINEAS}
                 label="Part Number"
@@ -642,8 +644,6 @@ export default function AlmacenPage() {
                 variant="bordered"
                 radius="lg"
                 isLoading={ajusteRepuestosCargando}
-                isDisabled={ajusteRepuestosCargando}
-                autoFocus
               >
                 {r => (
                   <AutocompleteItem key={r.part_number} className={CLASE_DOS_LINEAS} textValue={`${r.nombre} ${r.part_number}`}>
@@ -688,23 +688,7 @@ export default function AlmacenPage() {
               <p className="text-xs text-default-400">
                 Para corregir la cantidad por un conteo físico usa Editar en el repuesto.
               </p>
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" onPress={() => setAjustando(false)}>
-                Cancelar
-              </Button>
-              <Button
-                color="primary"
-                onPress={ajustarInventario}
-                isDisabled={guardandoAjuste || !ajustePartNumber.trim() || !parseInt(ajusteCantidad, 10)}
-                isLoading={guardandoAjuste}
-              >
-                Guardar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <Modal isOpen={mostrandoTransacciones} onOpenChange={abierto => !abierto && setMostrandoTransacciones(false)} size="2xl">
         <ModalContent>
@@ -764,11 +748,12 @@ export default function AlmacenPage() {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={Boolean(itemEditando)} onOpenChange={abierto => !abierto && setItemEditando(null)} size="md">
-        <ModalContent>
-          <>
-            <ModalHeader className="text-default-900">Editar cantidad</ModalHeader>
-            <ModalBody className="space-y-4">
+      <AppModal
+        isOpen={Boolean(itemEditando)}
+        onClose={() => setItemEditando(null)}
+        titulo="Editar cantidad"
+        accion={{ label: 'Guardar', onPress: editarItem, isLoading: guardandoEdit, isDisabled: guardandoEdit || editCantidad === '' || parseInt(editCantidad, 10) < 0 || !editMotivo.trim() }}
+      >
               <div className="rounded-xl border border-default-200 bg-default-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-default-400">Repuesto</p>
                 <p className="mt-1 text-sm font-semibold text-default-800">{itemEditando?.nombre || itemEditando?.part_number}</p>
@@ -823,23 +808,7 @@ export default function AlmacenPage() {
               <p className="text-xs text-default-400">
                 Se registra como ajuste en el historial.
               </p>
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" onPress={() => setItemEditando(null)}>
-                Cancelar
-              </Button>
-              <Button
-                color="primary"
-                onPress={editarItem}
-                isDisabled={guardandoEdit || editCantidad === '' || parseInt(editCantidad, 10) < 0 || !editMotivo.trim()}
-                isLoading={guardandoEdit}
-              >
-                Guardar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       <Modal isOpen={Boolean(itemEliminando)} onOpenChange={abierto => !abierto && setItemEliminando(null)} size="sm">
         <ModalContent>

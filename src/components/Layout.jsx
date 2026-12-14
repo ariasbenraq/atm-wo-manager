@@ -26,6 +26,8 @@ import {
   ModalFooter,
   Alert as HeroAlert,
 } from '@heroui/react'
+import AppModal from './ui/AppModal'
+import useEnfocarCampoVisible from '../hooks/useEnfocarCampoVisible'
 import { useTema, ETIQUETA_TEMA } from '../hooks/useTema'
 import { Activity, Headset, Home, Moon, Sun, SunMoon, List, LogOut, Menu, Package, Route, Shield, ShoppingCart, Warehouse } from 'lucide-react'
 
@@ -68,6 +70,8 @@ function EnlaceLateral({ item, activa, onIr }) {
 export default function Layout() {
   const { session, authLoading, syncing, cerrarSesion, sesionExpirada, profile } = useApp()
   const esAdmin = useIsAdmin()
+  // Mantiene visible el campo enfocado dentro de cualquier modal al abrirse el teclado
+  useEnfocarCampoVisible(true)
   const navigate = useNavigate()
   const location = useLocation()
   const enDemo = esModoDemo()
@@ -293,21 +297,18 @@ export default function Layout() {
         </Dropdown>
       </nav>
 
-      <Modal
+      <AppModal
         isOpen={modalReLoginAbierto}
-        onOpenChange={abierto => {
-          setModalReLoginAbierto(abierto)
-          if (!abierto) {
-            setEmailReLogin('')
-            setPasswordReLogin('')
-            setReLoginError(null)
-          }
+        onClose={() => {
+          setModalReLoginAbierto(false)
+          setEmailReLogin('')
+          setPasswordReLogin('')
+          setReLoginError(null)
         }}
+        titulo="Iniciar sesión"
+        bodyClassName="space-y-3"
+        accion={{ label: 'Entrar', onPress: handleReLogin, isLoading: reLoginCargando }}
       >
-        <ModalContent>
-          <>
-            <ModalHeader>Iniciar sesión</ModalHeader>
-            <ModalBody className="space-y-3">
               <Input
                 label="Correo"
                 type="email"
@@ -329,30 +330,7 @@ export default function Layout() {
               {reLoginError && (
                 <p className="text-sm text-danger">{reLoginError}</p>
               )}
-            </ModalBody>
-            <ModalFooter>
-              <Button
-                variant="light"
-                onPress={() => {
-                  setModalReLoginAbierto(false)
-                  setEmailReLogin('')
-                  setPasswordReLogin('')
-                  setReLoginError(null)
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button
-                color="primary"
-                onPress={handleReLogin}
-                isLoading={reLoginCargando}
-              >
-                Entrar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
     </div>
   )
 }

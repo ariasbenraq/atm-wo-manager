@@ -1,28 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Copy, Check } from 'lucide-react'
-
-async function copiarTexto(texto, contenedor) {
-  try {
-    await navigator.clipboard.writeText(texto)
-    return true
-  } catch {
-    // Fallback para contextos sin Clipboard API (http, webviews antiguos)
-    try {
-      const area = document.createElement('textarea')
-      area.value = texto
-      area.setAttribute('readonly', '')
-      area.style.position = 'fixed'
-      area.style.opacity = '0'
-      contenedor.appendChild(area)
-      area.select()
-      const ok = document.execCommand('copy')
-      contenedor.removeChild(area)
-      return ok
-    } catch {
-      return false
-    }
-  }
-}
+import { copiarTexto } from '../../lib/portapapeles'
 
 export default function BotonCopiar({ etiqueta, valor, className = 'p-1', tamano = 13 }) {
   const [copiado, setCopiado] = useState(false)

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
@@ -245,7 +246,7 @@ export default function WosPage() {
     const grupo = grupoDeLegajo(wo.legajo)
     return {
       wo,
-      tieneNota: Boolean(notas[wo.wo]?.texto),
+      nota: notas[wo.wo]?.texto || '',
       estadoFecha: fechaEstado(wo.fecha),
       tecnico: nombreDeWo(wo, nombres),
       fondo: grupo ? clasesDeColor(colores[grupo]) : undefined,
@@ -628,10 +629,12 @@ export default function WosPage() {
       )}
 
       {/* Modal: nueva WO manual (mínimo) */}
-      <Modal isOpen={nuevoAbierto} onOpenChange={setNuevoAbierto} placement="center" size="md" scrollBehavior="inside">
-        <ModalContent>
-          <ModalHeader>Nueva WO (manual)</ModalHeader>
-          <ModalBody className="gap-3">
+      <AppModal
+        isOpen={nuevoAbierto}
+        onClose={() => setNuevoAbierto(false)}
+        titulo="Nueva WO (manual)"
+        accion={{ label: '}> Guardar', onPress: guardarManual, isLoading: guardando }} size="md"
+      >
             <Input
               label="WO"
               placeholder="Ej. WO12345"
@@ -699,17 +702,7 @@ export default function WosPage() {
             {errorForm && (
               <HeroAlert color="danger" title="No se pudo guardar" description={errorForm} />
             )}
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={() => setNuevoAbierto(false)} startContent={<X size={16} />}>
-              Cancelar
-            </Button>
-            <Button color="primary" onPress={guardarManual} isLoading={guardando} startContent={<Check size={16} />}>
-              Guardar
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+          </AppModal>
 
       {/* Modal: limpieza de WOs antiguas */}
       <Modal isOpen={limpiezaAbierta} onOpenChange={setLimpiezaAbierta} placement="center" size="sm" scrollBehavior="inside">

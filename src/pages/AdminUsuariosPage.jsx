@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import AppModal from '../components/ui/AppModal'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
@@ -508,11 +509,12 @@ export default function AdminUsuariosPage() {
       </div>
 
       {/* Editar datos */}
-      <Modal isOpen={Boolean(perfilEditando)} onOpenChange={abierto => !abierto && setPerfilEditando(null)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-foreground">Editar usuario</ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={Boolean(perfilEditando)}
+        onClose={() => setPerfilEditando(null)}
+        titulo="Editar usuario"
+        accion={{ label: 'Guardar', onPress: guardarPerfil, isLoading: guardando }}
+      >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input
                   label="Nombre"
@@ -560,18 +562,7 @@ export default function AdminUsuariosPage() {
                 El legajo determina qué filas importa este usuario del Excel y se usa en el formulario de consumo.
               </p>
               {errorPerfil && <p className="text-sm text-danger">{errorPerfil}</p>}
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={() => setPerfilEditando(null)}>
-                Cancelar
-              </Button>
-              <Button color="primary" radius="lg" onPress={guardarPerfil} isLoading={guardando}>
-                Guardar
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       {/* Aprobar / suspender / reactivar */}
       <Modal isOpen={Boolean(estadoPendiente)} onOpenChange={abierto => !abierto && setEstadoPendiente(null)}>
@@ -615,13 +606,18 @@ export default function AdminUsuariosPage() {
       </Modal>
 
       {/* Eliminar cuenta / rechazar solicitud */}
-      <Modal isOpen={Boolean(eliminando)} onOpenChange={abierto => !abierto && !guardando && setEliminando(null)}>
-        <ModalContent>
-          <>
-            <ModalHeader className="text-danger">
-              {eliminando?.estado === 'pendiente' ? 'Rechazar solicitud' : 'Eliminar cuenta'}
-            </ModalHeader>
-            <ModalBody className="space-y-3">
+      <AppModal
+        isOpen={Boolean(eliminando)}
+        onClose={() => !guardando && setEliminando(null)}
+        titulo={eliminando?.estado === 'pendiente' ? 'Rechazar solicitud' : 'Eliminar cuenta'}
+        accion={{
+          label: eliminando?.estado === 'pendiente' ? 'Rechazar y eliminar' : 'Eliminar cuenta',
+          onPress: confirmarEliminar,
+          isLoading: guardando,
+          isDisabled: fraseConfirmacion !== FRASE_ELIMINAR,
+          color: 'danger',
+        }}
+      >
               <div className="flex gap-3 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
                 <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <p>
@@ -649,24 +645,7 @@ export default function AdminUsuariosPage() {
                 radius="lg"
                 color="danger"
               />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="light" radius="lg" onPress={() => setEliminando(null)} isDisabled={guardando}>
-                Cancelar
-              </Button>
-              <Button
-                color="danger"
-                radius="lg"
-                onPress={confirmarEliminar}
-                isLoading={guardando}
-                isDisabled={fraseConfirmacion !== FRASE_ELIMINAR}
-              >
-                {eliminando?.estado === 'pendiente' ? 'Rechazar y eliminar' : 'Eliminar cuenta'}
-              </Button>
-            </ModalFooter>
-          </>
-        </ModalContent>
-      </Modal>
+            </AppModal>
 
       {/* Reiniciar clave */}
       <Modal isOpen={Boolean(reiniciando)} onOpenChange={abierto => !abierto && setReiniciando(null)}>
